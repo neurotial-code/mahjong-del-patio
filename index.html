@@ -214,6 +214,11 @@ details p{font-size:16px;margin-bottom:10px}
 .vale b{font:400 27px/1.1 var(--t);text-wrap:balance}.vale span{font-size:17px;line-height:1.25;text-wrap:balance;color:var(--tinta)}
 .gira{animation:gira3 .7s cubic-bezier(.3,1.300,.5,1) both}@keyframes gira3{from{transform:perspective(700px) rotateY(180deg) scale(.6);opacity:0}}
 .usada::after{content:"CANJEÁ";position:absolute;top:36%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);padding:4px 14px;border:5px solid #1d6335;border-radius:12px;color:#1d6335;background:#ffffffd9;font:700 34px/1.1 "Atkinson Hyperlegible",Verdana,sans-serif}
+.vale.premium{border:4px double #8a5a00;background:radial-gradient(circle at 50% 42%,#fffdf2 0 26%,#0000 58%),linear-gradient(150deg,#ffe88f,#f5b921 55%,#ffe27a);box-shadow:0 0 0 6px #a3182b,0 0 0 9px #ffcb3d,0 12px 28px #6b4c0677}
+.vale.premium em{font:700 17px/1 "Atkinson Hyperlegible",Verdana,sans-serif;letter-spacing:.06em;color:#fff;background:#a3182b;padding:8px 16px;border-radius:20px}
+.vale.premium::before{content:"";position:absolute;inset:0;border-radius:16px;background:linear-gradient(110deg,#fff0 42%,#ffffffb8 50%,#fff0 58%) 150% 0/300% 100% no-repeat;animation:brillo 1.4s .7s ease-out both;pointer-events:none}@keyframes brillo{from{background-position:150% 0}to{background-position:-50% 0}}
+.vale .mimo{transform-origin:67px 76px;animation:mimo 1.5s ease-in-out 4 alternate}@keyframes mimo{from{transform:rotate(-3deg)}to{transform:rotate(5deg) translateY(3px)}}
+#vales .oro.premium{box-shadow:inset 0 0 0 3px #a3182b,0 4px 0 #6b1020}#vales div.oro.premium{color:#8f1427;box-shadow:inset 0 0 0 2px #a3182b}
 #valenota{font-weight:700;color:#1d6335}#valenota:empty{display:none}
 #vales{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:9px}
 #vales>*{position:relative;border-radius:14px;padding:9px 5px;display:grid;justify-items:center;align-content:start;gap:5px;font-size:15px;line-height:1.15;font-weight:700;text-align:center;color:#7c1230;background:linear-gradient(160deg,#ffe3ea,#ffc4d3);box-shadow:inset 0 0 0 2px #ef6fa3,0 4px 0 #d9678b}
@@ -299,7 +304,7 @@ dialog .btn{width:100%}
  #pots{grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}#gato{width:78px}#miau{right:calc(6% + 80px)}.cuenta{font-size:17px}
  .cenefa{height:22px}.zocalo{gap:8px;padding-bottom:10px}.menu{row-gap:9px}.menu .btn{min-height:52px;font-size:17px;padding:5px 6px}.menu .btn small{font-size:15px;margin-top:1px}.menu .go{min-height:62px;font-size:23px}.firma{font-size:17px;gap:0 6px;flex-wrap:nowrap;white-space:nowrap;padding-top:1px}.cor{width:18px;height:18px}
  dialog>div{padding:18px 16px;gap:11px}dialog .btn{min-height:52px}dialog .go{font-size:22px}.beso{width:96px}h2{font-size:28px}#mini>div{gap:8px;padding-block:13px 16px}#minibox{width:min(100%,37vh)}#minitxt{line-height:1.25;font-size:17px}.dos .btn,#minipad .btn{min-height:46px}}
-.lite .pt{display:none}.lite :is(.farol,.cola,.cor,.meta,.beso,.saluda),.lite #prize::before,.lite #premiodib::before{animation:none!important}.lite .astro{box-shadow:none}.lite .t i{transition:none}
+.lite .pt{display:none}.lite :is(.farol,.cola,.cor,.meta,.beso,.saluda),.lite #prize::before,.lite #premiodib::before{animation:none!important}.lite .vale.premium::before{display:none}.lite .mimo{animation:none}.lite .astro{box-shadow:none}.lite .t i{transition:none}
 /* Nada se amplía con dos dedos. La mesa no se mueve; portada y cuadros solo suben y bajan, también arrastrando desde un botón */
 #game,#game *,.lab,.lab *{touch-action:none}
 .t.ida{visibility:hidden;pointer-events:none}
@@ -435,7 +440,7 @@ dialog .btn{width:100%}
   <p id="valestxt"></p>
   <div id="vales"></div>
   <button class="btn" id="debt" data-act="debts" hidden></button>
-  <p style="font-size:16px">Ca tres tableros nuevos que ganas, una tarjeta.</p>
+  <p style="font-size:16px">Ca tres tableros nuevos que ganas, una tarjeta. Y una de ca seis es <b>premium</b>.</p>
   <button class="btn go listo" data-act="close">Cerrar</button>
 </div></dialog>
 
@@ -1283,12 +1288,14 @@ const SETS = (() => {
 })();
 
 // Tarjetas de premio: vales de cariño que se ganan jugando y se canjean de verdad.
-// [vale por…, letra pequeña, dibujo, ¿dorada?]
+// [vale por…, letra pequeña, dibujo, 1 dorada o 2 premium]. Las nuevas, siempre al final: las partidas guardan el número
 const EACH = 3; // tableros ganados entre tarjeta y tarjeta
+const MIMO = 5; // tarjetas normales entre premium y premium
 const CARDS = (() => {
   const P = '#ffd0b0', H = '#6b3a1f', R = '#d42a41', B = '#1f4fa8', N = '#24242e', Y = '#ffcb3d', W = '#fff';
   const ln = (d, c, w) => `<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   const heart = (x, y, s, c = R) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 9Q-11 1-9-5-7-10-3-9 0-8 0-5 0-8 3-9 7-10 9-5 11 1 0 9z" fill="${c}"/>`;
+  const MANO = 'M64 64L56 37M66 62L63 34M68 62L69.500 37M70 64L75 43M62 68L48 56';
   const svg = s => `<svg viewBox="0 0 80 80" aria-hidden="true">${s}</svg>`;
   const face = (x, y, r, hair, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${P}"/><path d="M${x - r} ${y}q0-${r * 1.15} ${r}-${r * 1.1} ${r} 0 ${r} ${r * 1.1}-${r * .9}-${r * .5}-${r * 2} 0z" fill="${hair}"/>${extra}`;
   const smile = (x, y) => ln(`M${x - 6} ${y - 1}q2-3 4 0M${x + 2} ${y - 1}q2-3 4 0M${x - 4} ${y + 5}q4 4 8 0`, N, 1.8);
@@ -1311,6 +1318,7 @@ const CARDS = (() => {
     ['un día entero juntos', 'Mañana, tarde y noche. Lo que tú quieras.', 93, 1],
     ['un deseo', 'Lo que tú pidas. Bueno, casi to.', svg(`<path d="M40 4l10 23 25 2-19 17 6 25-22-13-22 13 6-25L5 29l25-2z" fill="${Y}" stroke="#d99a0c" stroke-width="3" stroke-linejoin="round"/>${smile(40, 40)}`), 1],
     ['cien besos seguíos', 'Se pueden pagar a plazos.', svg(`${heart(40, 40, 3.4)}<text x="40" y="47" font-size="22" font-weight="700" text-anchor="middle" fill="${W}">100</text>${heart(12, 14, .8, '#ff8fa3')}${heart(68, 14, .8, '#ff8fa3')}${heart(12, 68, .7, '#ff8fa3')}${heart(68, 68, .7, '#ff8fa3')}`), 1],
+    ['una caricia', 'En la carita, despacito y sin prisa ninguna.', svg(`${heart(9, 11, .7, '#ff8fa3')}${heart(70, 13, .95)}${face(34, 40, 25, H)}${ln('M17 40q4 4 8 0M36 40q4 4 8 0', N, 2.4)}<circle cx="18" cy="50" r="4" fill="#ff9d94"/>${ln('M25 52q6 6 12 0', N, 2.4)}<g class="mimo">${ln(MANO, '#c98a66', 9)}<circle cx="67" cy="65" r="10.500" fill="#c98a66"/>${ln(MANO, P, 6.4)}<circle cx="67" cy="65" r="9.200" fill="${P}"/><path d="M57 70q10 4 21 0l2 10H55z" fill="${B}"/></g>`), 2],
   ];
 })();
 
@@ -1491,7 +1499,7 @@ const REVIVED = ['¡Ole tú! Otra vida pa ti.', '¡Eso es arte! Revives.', '¡Ba
 const $ = id => document.getElementById(id), KEY = 'mahjong-del-patio', SLOTS = 18;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap = s => s[0].toUpperCase() + s.slice(1);
-let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, cards: {}, cardIn: 1, pts: 0, best: {}, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false, lite: null }, game: null, park: {} };
+let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, cards: {}, cardIn: 1, mimo: 0, pts: 0, best: {}, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false, lite: null }, game: null, park: {} };
 let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
 
 // Sueltos solo hacen falta tres: clavel, corazón y el caballito del laberinto
@@ -1515,6 +1523,7 @@ function adopt(d) {
   S.level = Math.min(S.level, LEVELS + 1);
   S.debts = (Array.isArray(S.debts) ? S.debts : []).filter(i => FAVORS[i]);
   S.cards = {}; S.cardIn = d.cardIn >= 1 && d.cardIn <= EACH ? d.cardIn : 1; // la primera, al próximo tablero
+  S.mimo = d.mimo >= 0 && d.mimo <= MIMO ? d.mimo | 0 : 0; // la premium, en la próxima tarjeta
   for (const i in d.cards || {}) if (CARDS[i] && Array.isArray(d.cards[i])) S.cards[i] = [Math.max(0, d.cards[i][0] | 0), Math.max(0, d.cards[i][1] | 0)];
   S.pts = d.pts > 0 ? Math.floor(d.pts) : 0; S.best = {};
   for (const n in d.best || {}) if ([1, 2, 3].includes(d.best[n])) S.best[n] = d.best[n];
@@ -1917,11 +1926,14 @@ function showPrize(i, won) {
 }
 /* Tarjetas de premio */
 const cardArt = c => typeof c[2] === 'number' ? motif(c[2]) : c[2];
-const cardFace = c => `<small>Vale por</small><i>${cardArt(c)}</i><b>${c[0]}</b><span>${c[1]}</span><small>De parte de tu bebé</small>`;
+const cardKind = c => ['', 'oro', 'oro premium'][c[3] || 0];
+const cardFace = c => `${c[3] === 2 ? '<em>★ PREMIUM ★</em>' : ''}<small>Vale por</small><i>${cardArt(c)}</i><b>${c[0]}</b><span>${c[1]}</span><small>De parte de tu bebé</small>`;
 const cardsLeft = () => Object.values(S.cards).reduce((n, c) => n + c[0], 0);
-// Salen antes las que aún no se tienen; las doradas, de vez en cuando
+// La premium, una de cada seis. Del resto, antes las que aún no se tienen; las doradas, de vez en cuando
 function drawCard() {
-  const gold = Math.random() < .12, pool = CARDS.map((_, i) => i).filter(i => !!CARDS[i][3] === gold), few = Math.min(...pool.map(i => (S.cards[i] || [0, 0])[0] + (S.cards[i] || [0, 0])[1]));
+  const top = S.mimo < 1, kind = top ? 2 : Math.random() < .12 ? 1 : 0;
+  S.mimo = top ? MIMO : S.mimo - 1;
+  const pool = CARDS.map((_, i) => i).filter(i => (CARDS[i][3] || 0) === kind), few = Math.min(...pool.map(i => (S.cards[i] || [0, 0])[0] + (S.cards[i] || [0, 0])[1]));
   const i = any(pool.filter(i => (S.cards[i] || [0, 0])[0] + (S.cards[i] || [0, 0])[1] === few)), c = S.cards[i] || (S.cards[i] = [0, 0]);
   c[0]++;
   return i;
@@ -1930,16 +1942,16 @@ let card = 0;
 function showCard(i, won) {
   const c = CARDS[i];
   card = i; fresh = won;
-  $('valetit').textContent = won ? '¡Tu bebé te da un premio!' : 'Tarjeta de premio';
-  $('vale').innerHTML = cardFace(c); $('vale').className = 'vale' + (c[3] ? ' oro' : '') + (won ? ' gira' : '');
+  $('valetit').textContent = won ? c[3] === 2 ? '¡Premio premium de tu bebé!' : '¡Tu bebé te da un premio!' : 'Tarjeta de premio';
+  $('vale').innerHTML = cardFace(c); $('vale').className = 'vale ' + cardKind(c) + (won ? ' gira' : '');
   $('valenota').textContent = ''; $('guardar').textContent = won ? '¡Me la quedo!' : 'Guardarla'; $('canjear').hidden = false;
   $('tarjeta').showModal();
-  if (won) { Sound.play('gift'); fireworks(2); } else Sound.play('pick');
+  if (won) { Sound.play('gift'); fireworks(c[3] === 2 ? 4 : 2); } else Sound.play('pick');
 }
 function drawCards() {
   const n = cardsLeft(), used = Object.values(S.cards).reduce((a, c) => a + c[1], 0);
   $('valestxt').textContent = n || used ? `Tienes ${n} sin gastar${used ? ` y ya has canjeao ${used}` : ''}. Toca una pa usarla.` : 'Aún no tienes ninguna. Gana un tablero y te cae la primera.';
-  $('vales').innerHTML = CARDS.map((c, i) => [c, i, S.cards[i] || [0, 0]]).sort((a, b) => !!b[2][0] - !!a[2][0]).map(([c, i, [have, gone]]) => have ? `<button data-act="card" data-i="${i}" class="${c[3] ? 'oro' : ''}"><i>${cardArt(c)}</i><span>${cap(c[0])}</span>${have > 1 ? `<b>x${have}</b>` : ''}</button>` : `<div class="${c[3] ? 'oro' : ''}"><i>${gone ? cardArt(c) : '<em>?</em>'}</i><span>${gone ? 'Ya canjeá' : 'Por descubrir'}</span></div>`).join('');
+  $('vales').innerHTML = CARDS.map((c, i) => [c, i, S.cards[i] || [0, 0]]).sort((a, b) => !!b[2][0] - !!a[2][0] || (b[0][3] === 2) - (a[0][3] === 2)).map(([c, i, [have, gone]]) => have ? `<button data-act="card" data-i="${i}" class="${cardKind(c)}"><i>${cardArt(c)}</i><span>${cap(c[0])}</span>${have > 1 ? `<b>x${have}</b>` : ''}</button>` : `<div class="${cardKind(c)}"><i>${gone ? cardArt(c) : '<em>?</em>'}</i><span>${gone ? 'Ya canjeá' : c[3] === 2 ? 'Premium' : 'Por descubrir'}</span></div>`).join('');
 }
 function drawThings() {
   const n = prizes(), left = PRIZE - S.done.length % PRIZE;
@@ -2250,7 +2262,7 @@ function rescue() {
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
 let falls = 0, fault = '';
-const VERSION = '34f4e6c4', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+const VERSION = 'c4c9d0e1', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
 function recover(why) {
   fault = String(why).slice(0, 90);
   if (++falls > 5) return;
