@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), KEY = 'mahjong-del-patio', SLOTS = 18;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap = s => s[0].toUpperCase() + s.slice(1);
-let S = { level: 1, done: [], wins: 0, debts: [], album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false }, game: null, park: {} };
+let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false }, game: null, park: {} };
 let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
 
 $('defs').innerHTML = MOTIFS.map((m, i) => `<symbol id="m${i}" viewBox="0 0 60 ${m[2] || 60}" overflow="visible">${m[1]}</symbol>`).join('');
@@ -23,7 +23,7 @@ function adopt(d) {
   S = { ...S, ...d, opt: { ...S.opt, ...d.opt } };
   S.level = Math.min(S.level, LEVELS + 1);
   S.debts = (Array.isArray(S.debts) ? S.debts : []).filter(i => FAVORS[i]);
-  S.album = {};
+  S.album = {}; S.revs = d.revs > 0 ? Math.floor(d.revs) : 0;
   for (const k in d.album || {}) if (MOTIFS[k] && d.album[k] > 0) S.album[k] = Math.min(9999, +d.album[k]);
   if (!Array.isArray(d.done)) S.done = Array.from({ length: S.level - 1 }, (_, i) => i + 1); // de antes de los 500 niveles
   const g = S.game, sane = x => x && x.b >= 0 && x.b < LEVELS && Array.isArray(x.tiles) && x.tiles.some(t => !t.g) && x.tiles.every(t => MOTIFS[t.k]);
@@ -345,9 +345,45 @@ function grant(text, wait) {
   setTimeout(() => {
     $('reto').classList.remove('mira'); $('reto').close();
     if (S.game !== g || $('game').hidden) return;
-    GIFT[kind](); drawAids(); save();
-    for (const x of [.3, .5, .7]) shards(innerWidth * x, innerHeight * .4, 16, ['#ff6b81', '#d42a41', '#ffd3dc', '#ffcb3d']);
+    gift(kind);
   }, wait + 1300);
+}
+function gift(kind) {
+  GIFT[kind](); drawAids(); save();
+  for (const x of [.3, .5, .7]) shards(innerWidth * x, innerHeight * .4, 16, ['#ff6b81', '#d42a41', '#ffd3dc', '#ffcb3d']);
+}
+
+/* ---------- Minijuegos para revivir ---------- */
+// Uno sí y uno no toca laberinto; entre medias, los demás por turnos
+const minis = MINIS.filter(m => !(calm && m.moves));
+const nextMini = () => S.revs % 2 ? 1 + (S.revs - 1) / 2 % (minis.length - 1) : 0;
+let which = 0, turn = 0, ctx = null;
+const endMini = () => { turn++; ctx = null; $('mini').classList.remove('mira'); if ($('mini').open) $('mini').close(); };
+function playMini(i) {
+  const g = S.game, my = ++turn, m = minis[which = i];
+  let fails = 0;
+  const kiss = () => { $('minibeso').hidden = false; };
+  document.querySelectorAll('dialog[open]').forEach(d => { if (d !== $('mini')) d.close(); });
+  $('minitit').textContent = m.title; $('minitxt').textContent = m.text; $('minisay').textContent = '';
+  $('minipad').hidden = !m.pad; $('minibeso').hidden = true; $('minibox').removeAttribute('style');
+  const c = ctx = {
+    level: g.level, calm, steer: null,
+    alive: () => my === turn && S.game === g && $('mini').open,
+    wait: ms => new Promise(r => setTimeout(r, ms)),
+    tell: t => { if (my === turn) $('minisay').textContent = t; },
+    note: n => { if (my === turn) Sound.play('note', n); },
+    // Atascarse aquí no puede ser el final: a los dos fallos, o al rato, vale un beso
+    lost: t => { if (!c.alive()) return; Sound.play('no'); c.tell(t); if (++fails >= 2) kiss(); },
+    won: () => {
+      if (!c.alive() || $('mini').classList.contains('mira')) return;
+      $('mini').classList.add('mira'); c.tell(any(REVIVED)); Sound.play('hint');
+      setTimeout(() => { if (!c.alive()) return; endMini(); S.revs++; gift('revive'); }, 1500);
+    },
+  };
+  if (!$('mini').open) $('mini').showModal();
+  $('mini').scrollTop = 0;
+  m.start($('minibox'), c);
+  setTimeout(() => { if (c.alive()) kiss(); }, 60000);
 }
 // Devuelve la bandeja a la mesa y baraja
 function deck() {
@@ -401,7 +437,11 @@ const acts = {
     if (!has('mix')) return ask('mix');
     spend('mix'); deck(); say('Ea, to barajao.'); save();
   },
-  revive: () => { if (S.game) ask('revive'); },
+  revive: () => { if (S.game) playMini(nextMini()); },
+  othermini: () => playMini((which + 1) % minis.length),
+  steer: e => ctx?.steer?.(+e.dataset.d),
+  kissmini: () => { endMini(); ask('revive'); },
+  leavemini: () => { endMini(); if (S.game && isStuck(live(), kinds())) stuck(); },
   did: () => grant(['Preguntándole a Ylay…', any(VERDICTS)], 1500),
   owe: () => { S.debts.push(favor); grant(['Apuntao en la libreta…', 'Que Ylay no se olvida, ¿eh?'], 900); },
   swap: () => pickFavor(-1),
@@ -418,6 +458,8 @@ document.addEventListener('click', e => {
   if (b && !b.disabled) acts[b.dataset.act](b);
 });
 $('premio').addEventListener('cancel', e => { e.preventDefault(); acts.bag(); });
+$('mini').addEventListener('cancel', e => { e.preventDefault(); if (!$('mini').classList.contains('mira')) acts.leavemini(); });
+$('mini').addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.key); if (d >= 0 && ctx?.steer && !$('mini').classList.contains('mira')) { e.preventDefault(); ctx.steer(d); } });
 $('reto').addEventListener('cancel', e => { e.preventDefault(); if (!$('reto').classList.contains('mira')) acts.nope(); });
 // iPhone solo deja sonar al levantar el dedo; se reintenta en cada toque por si una llamada lo cortó
 for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { if (S.opt.sfx || S.opt.music) Sound.unlock(); }, { passive: true, capture: true });

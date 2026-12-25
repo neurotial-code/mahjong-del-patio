@@ -250,4 +250,27 @@ function bestMove(board, hold, r, tries = 60) {
   }
   return first[0];
 }
-if (typeof module !== 'undefined') module.exports = { BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isStuck, newTiles, reshuffle, bestMove };
+// Laberinto de n x n sin vueltas: de una casilla a otra solo hay un camino. open: salidas de cada casilla
+// (1 arriba, 2 derecha, 4 abajo, 8 izquierda). Se sale de la 0 y la meta es la más lejana.
+function maze(n, r) {
+  const open = Array(n * n).fill(0), step = [-n, 1, n, -1], seen = new Set([0]), stack = [0];
+  const inside = (c, d) => d === 0 ? c >= n : d === 1 ? c % n < n - 1 : d === 2 ? c < n * (n - 1) : c % n > 0;
+  while (stack.length) {
+    const c = stack[stack.length - 1], ways = [0, 1, 2, 3].filter(d => inside(c, d) && !seen.has(c + step[d]));
+    if (!ways.length) { stack.pop(); continue; }
+    const d = ways[Math.floor(r() * ways.length)], o = c + step[d];
+    open[c] |= 1 << d; open[o] |= 1 << (d + 2) % 4; seen.add(o); stack.push(o);
+  }
+  const m = { n, open, end: 0 };
+  let far = 0;
+  for (let c = 1; c < n * n; c++) { const l = mazeWay(m, 0, c).length; if (l > far) { far = l; m.end = c; } }
+  return m;
+}
+// Casillas que hay que pisar para ir de a hasta b, sin contar a
+function mazeWay(m, a, b) {
+  const step = [-m.n, 1, m.n, -1], from = new Map([[a, -1]]), out = [];
+  for (const c of from.keys()) { if (c === b) break; for (let d = 0; d < 4; d++) if (m.open[c] & (1 << d) && !from.has(c + step[d])) from.set(c + step[d], c); }
+  for (let c = b; c !== a && c !== undefined; c = from.get(c)) out.unshift(c);
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isStuck, newTiles, reshuffle, bestMove, maze, mazeWay };

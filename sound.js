@@ -112,6 +112,7 @@ const Sound = (() => {
       if (name === 'pick') knock(620, .5);
       if (name === 'no') knock(170, .7, .12);
       if (name === 'match') { const k = 4 + Math.min(n, 7); burst(); [0, 1, 3].forEach((d, i) => pluck(note(k + d), i * .07)); }
+      if (name === 'note') pluck(note(4 + n), 0, .9);
       if (name === 'hint') { pluck(note(8), 0, .6); pluck(note(10), .1, .6); }
       if (name === 'mix') for (let i = 0; i < 9; i++) pluck(note(i), i * .045, .5);
       if (name === 'win') { gong(ctx.currentTime, .5, fx); for (let i = 0; i < 11; i++) pluck(note(i), .15 + i * .08, .8); }
