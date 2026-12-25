@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mahjong">
 <meta name="theme-color" content="#1d57b8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Yeseva+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Yeseva+One&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--az:#1d57b8;--noche:#123a82;--cal:#f8f9f5;--tinta:#14264d;--rojo:#d42a41;--sol:#ffcb3d;--barro:#c4663c;--lomo:#1f9468;
  --t:"Yeseva One",Georgia,serif;
@@ -328,6 +328,7 @@ dialog .btn{width:100%}
   <button class="btn" data-act="mix">Barajar</button>
   <button class="btn" data-act="undo">Deshacer</button>
   <button class="btn" data-act="again">Empezar otra vez</button>
+  <button class="btn" data-act="home">Salir a la portada</button>
 </div></dialog>
 
 <dialog id="reto"><div>
@@ -399,6 +400,7 @@ dialog .btn{width:100%}
   <p style="font-size:16px">Los dos últimos cambian en el siguiente tablero.</p>
   <button class="btn" id="again" data-act="again">Empezar este tablero otra vez</button>
   <button class="btn go listo" data-act="close">Listo</button>
+  <p id="version" style="font-size:15px;text-align:center;-webkit-user-select:text;user-select:text"></p>
 </div></dialog>
 
 <dialog id="boards"><div>
@@ -868,15 +870,17 @@ const Sound = (() => {
       if (!A) return false;
       ctx = new A();
       fx = ctx.createGain(); fx.gain.value = .5;
-      const press = ctx.createDynamicsCompressor(); // muchos sonidos a la vez sin que chirríe
-      press.threshold.value = -14; press.ratio.value = 6; press.attack.value = .003; press.release.value = .18;
-      fx.connect(press).connect(ctx.destination);
+      if (ctx.createDynamicsCompressor) { // muchos sonidos a la vez sin que chirríe
+        const press = ctx.createDynamicsCompressor();
+        press.threshold.value = -14; press.ratio.value = 6; press.attack.value = .003; press.release.value = .18;
+        fx.connect(press); press.connect(ctx.destination);
+      } else fx.connect(ctx.destination);
       music = ctx.createGain(); music.gain.value = .2; music.connect(ctx.destination);
       const echo = ctx.createDelay(1), back = ctx.createGain(), wet = ctx.createGain();
       echo.delayTime.value = STEP * 1.5; back.gain.value = .3; wet.gain.value = .3;
       music.connect(echo); echo.connect(back).connect(echo); echo.connect(wet).connect(ctx.destination);
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') ctx.resume()?.catch(() => {});
     return true;
   }
   // Cuerda pulsada (Karplus-Strong), calculada una vez por nota
@@ -985,11 +989,18 @@ const Sound = (() => {
     if (next < ctx.currentTime) next = ctx.currentTime + .08;
     while (next < ctx.currentTime + .45) { beat(next); next += STEP; }
   }
-  return {
+  // El sonido nunca puede parar el juego: si el móvil no lo admite, se sigue en silencio
+  let bad = 0;
+  const safe = f => function (...a) {
+    if (bad >= 3) return;
+    try { return f.apply(this, a); } catch (e) { bad++; api.fault = 'sonido: ' + e.message; }
+  };
+  const api = {
+    fault: '',
     unlock: start,
     on: true,
-    sleep(v) { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); },
-    setMusic(v) { wantMusic = v; clearInterval(timer); if (v) timer = setInterval(tick, 120); },
+    sleep(v) { if (ctx) (v ? ctx.suspend() : ctx.resume())?.catch(() => {}); },
+    setMusic(v) { wantMusic = v; clearInterval(timer); if (v) timer = setInterval(safe(tick), 120); },
     play(name, n = 0) {
       if (!this.on || !start()) return;
       // pick: cuantas más fichas en la bandeja, más agudo. match: cada pareja de la racha sube un peldaño
@@ -1008,6 +1019,8 @@ const Sound = (() => {
       if (name === 'win') { gong(ctx.currentTime, .5, fx); for (let i = 0; i < 11; i++) { pluck(note(i), .15 + i * .07, .8); bell(note(i + 5), .15 + i * .07, .16); } thump(.95, .8); [5, 7, 8, 10].forEach(d => bell(note(d), .95, .24, 1.6)); applause(.95, 1.8); }
     },
   };
+  for (const k of ['unlock', 'sleep', 'setMusic', 'play']) api[k] = safe(api[k]);
+  return api;
 })();
 
 // Bromas: favores a Ylay a cambio de revivir o de más ayudas. [petición, botón, cómo queda en la lista de deudas]
@@ -1264,6 +1277,8 @@ let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
 
 $('defs').innerHTML = MOTIFS.map((m, i) => `<symbol id="m${i}" viewBox="0 0 60 ${m[2] || 60}" overflow="visible">${m[1]}</symbol>`).join('');
 
+// Móviles antiguos sin animaciones: se juega igual, sin ellas
+if (!Element.prototype.animate) Element.prototype.animate = () => ({});
 // Móviles antiguos sin <dialog>: lo justo para abrir y cerrar
 if (!('showModal' in document.createElement('dialog'))) document.querySelectorAll('dialog').forEach(d => {
   d.classList.add('simple'); d.setAttribute('role', 'dialog');
@@ -1400,7 +1415,8 @@ function drawGame(deal) {
   els = new Map(); held = new Map();
   $('tray').querySelectorAll('.t').forEach(e => e.remove());
   $('board').className = S.opt.dim ? 'dim' : '';
-  $('board').replaceChildren(...live().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x).map((t, i) => {
+  $('board').textContent = '';
+  $('board').append(...live().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x).map((t, i) => {
     const e = document.createElement('button');
     e.className = `t p${Math.min(4, t.z)}` + (deal ? ' in' : '');
     if (deal) { e.style.animationDelay = i * 9 + 'ms'; setTimeout(() => e.classList.remove('in'), 460 + i * 9); }
@@ -1744,7 +1760,7 @@ const acts = {
   today: playToday,
   help: () => $('help').showModal(),
   close: e => e.closest('dialog').close(),
-  settings: () => { for (const k in S.opt) $('o-' + k).checked = S.opt[k]; $('again').hidden = $('game').hidden || !S.game; $('settings').showModal(); },
+  settings: () => { $('version').textContent = 'Versión ' + VERSION + (note() ? ' · Fallo: ' + note() : ''); for (const k in S.opt) $('o-' + k).checked = S.opt[k]; $('again').hidden = $('game').hidden || !S.game; $('settings').showModal(); },
   boards: () => { drawLevels(Math.floor((Math.min(S.level, LEVELS) - 1) / PAGE)); $('boards').showModal(); $('boards').scrollTop = 0; },
   level: e => playLevel(+e.dataset.n),
   page: e => drawLevels(page + +e.dataset.d),
@@ -1860,16 +1876,18 @@ function rescue() {
 }
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
-let falls = 0;
-function recover() {
+let falls = 0, fault = '';
+const VERSION = 'd61df011', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+function recover(why) {
+  fault = String(why).slice(0, 90);
   if (++falls > 5) return;
   setTimeout(() => {
     try { endMini(); winning = false; adopt(load()); if ($('game').hidden || !S.game) show('home'); else enter(); }
     catch { S.game = null; S.park = {}; show('home'); }
   }, 50);
 }
-addEventListener('error', e => { if (e.error) recover(); });
-addEventListener('unhandledrejection', recover);
+addEventListener('error', e => { if (e.error) recover(e.message + ' :' + e.lineno); });
+addEventListener('unhandledrejection', e => { if (e.reason instanceof Error) recover(e.reason.message); });
 
 /* ---------- Arranque ---------- */
 $('scene').innerHTML = SCENE; $('kiss').innerHTML = KISS; $('cor').innerHTML = heart;
@@ -1881,18 +1899,23 @@ demo('d3', [[K1[11], 6, 32, ''], [K3[0], 37, 32, ''], [K2[4], 68, 32, '']]);
 $('d3').insertAdjacentHTML('beforeend', '<span class="hueco" style="position:absolute;left:99px;top:32px"></span>');
 $('d2').classList.add('dim');
 demo('d2', [[K2[0], 1, 26, ''], [K1[4], 45, 26, 'no'], [K2[3], 89, 26, '']]);
-const ro = new ResizeObserver(layout); ro.observe($('wrap'));
+if (window.ResizeObserver) new ResizeObserver(layout).observe($('wrap')); else addEventListener('resize', layout);
 
 function start(d) {
   if (/[?&]n=/.test(location.search)) history.replaceState(null, '', location.pathname);
   adopt(load()); adopt(d);
   applyOpt(); show('home');
+  window.arrancado = true;
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 
+</script>
+<script>
+// Si el navegador no entiende el juego, que lo diga en vez de quedarse mudo (código a la antigua a propósito)
+if (!window.arrancado) document.getElementById("count").textContent = "Este navegador no puede abrir el juego. Actualiza Chrome o Safari y vuelve a entrar.";
 </script>
 </body>
 </html>
