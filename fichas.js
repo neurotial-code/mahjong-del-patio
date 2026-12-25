@@ -1,4 +1,4 @@
-// Fichas clásicas de mahjong (34) y motivos chinos (18), dibujados para este juego.
+// Fichas clásicas de mahjong (34), motivos chinos (18) y caballitos de mar (6), dibujados para este juego.
 // Se añaden detrás de los 36 dibujos del patio para no cambiar los números ya guardados.
 const PATIO = MOTIFS.map((_, i) => i);
 const GROUPS = (() => {
@@ -64,7 +64,20 @@ const GROUPS = (() => {
     ['calabaza', `<path d="M30 8Q28 2 36 1" stroke="${VE}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M30 7q11 0 11 10 0 6-4 9 15 5 15 18 0 15-22 15T8 44q0-13 15-18-4-3-4-9Q19 7 30 7z" fill="#e9a52c"/><path d="M36 8q5 3 5 9 0 6-4 9 15 5 15 18 0 14-19 15 12-10 9-21-2-8-9-11 7-8 3-19z" fill="#c67f14"/><path d="M20 26h20" stroke="${RO}" stroke-width="5" stroke-linecap="round"/><path d="M38 28l9 9M38 28l3 13" stroke="${RO}" stroke-width="3.500" stroke-linecap="round"/><path d="M15 42q1-7 7-9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".65" fill="none"/>`],
     ['parasol de papel', `<path d="M30 6v50" stroke="#8a4b2a" stroke-width="4" stroke-linecap="round"/><path d="M30 6Q50 12 59 34 30 26 1 34 10 12 30 6z" fill="${RO}"/><path d="M30 6L15 30M30 6v22M30 6l15 24" stroke="#ffd34d" stroke-width="2"/><path d="M1 34q29-8 58 0" stroke="#ffd34d" stroke-width="3.500" stroke-linecap="round" fill="none"/>${flower(16, 23, 2.8, '#fff')}${flower(44, 23, 2.8, '#fff')}<circle cx="30" cy="5" r="3.500" fill="${OR}"/>`],
   ];
-  const a = MOTIFS.length;
-  MOTIFS.push(...classic, ...china);
-  return [classic.map((_, i) => a + i), china.map((_, i) => a + classic.length + i)];
+  // Caballitos de mar. c: color, o: oscuro, b: barriga. Miran a la izquierda; flip los gira.
+  const horse = (c, o, b, back = '', front = '', flip) => `<g${flip ? ' transform="matrix(-1 0 0 1 60 0)"' : ''}>${back}<path d="M44 22q13-2 13 8 0 9-12 9z" fill="${b}" stroke="${o}" stroke-width="2" stroke-linejoin="round"/><path d="M46 26l8 1M46 31l8 1" stroke="${o}" stroke-width="1.800" stroke-linecap="round"/><path d="M39 44Q40 56 30 61 18 66 14 57 12 49 20 48 26 48 25 54" stroke="${o}" stroke-width="9.500" stroke-linecap="round" fill="none"/><path d="M39 44Q40 56 30 61 18 66 14 57 12 49 20 48 26 48 25 54" stroke="${c}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M26 5l4-4 3 4 5-2 1 5 5 1-1 5 4 3-3 4Q51 30 47 41 44 50 36 50 25 49 23 38 22 32 26 27 19 27 17 23L5 24Q1 24 1 20.500T5 17l11-2Q17 7 26 5z" fill="${c}" stroke="${o}" stroke-width="2.200" stroke-linejoin="round"/><path d="M27 28Q34 33 33 40 32 46 34 49 25 47 24 38 23 32 27 28z" fill="${b}"/><path d="M25 33l7 1M24 38l9 1M26 43l7 1" stroke="${o}" stroke-width="1.600" stroke-linecap="round"/><circle cx="25" cy="15" r="4.600" fill="#fff"/><circle cx="24" cy="15.500" r="2.500" fill="${NE}"/><circle cx="31" cy="21" r="2.300" fill="#ff8f9c" opacity=".8"/>${front}</g>`;
+  const bubble = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dff3ff" stroke="#4d9bd0" stroke-width="1.800"/>`;
+  const small = (x, flip, c, o) => `<g transform="matrix(${flip ? -.5 : .5} 0 0 .5 ${x} 27)">${horse(c, o, '#ffe9c9')}</g>`;
+  const sea = [
+    ['caballito de mar naranja', horse('#f58a2c', '#a84a0c', '#ffd79a')],
+    ['caballito de mar con burbujas', horse('#3f8fdc', '#174a8c', '#c9e6ff', bubble(7, 9, 4.500) + bubble(8, 36, 3.500) + bubble(14, 3, 2.500) + bubble(5, 47, 2.500), '', true)],
+    ['caballito de mar flamenco', horse('#e8407a', '#8d1442', '#ffd3e2', '', `${[[40, 30], [43, 38], [38, 44], [37, 24], [38, 14], [31, 8]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="#fff"/>`).join('')}${flower(41, 7, 5, RO)}`)],
+    ['caballito de mar cordobés', '<g transform="translate(0 5)">' + horse('#3aa866', '#14592f', '#d8f2c8', '', `<path d="M20 8L22-4q9-4 17 2l1 9z" fill="${NE}"/><path d="M20 5l20 0 0 3.500-20 0z" fill="${RO}"/><path d="M10 7q20 7 40 3" stroke="${NE}" stroke-width="4.500" stroke-linecap="round" fill="none"/>`) + '</g>'],
+    ['caballito de mar rey', '<g transform="translate(0 5)">' + horse('#8a52c4', '#45207a', '#e6d3fb', '', `<path d="M19 7L16-5l7 5 6-7 5 7 8-4-3 12z" fill="#ffcb3d" stroke="#b97d0b" stroke-width="1.800" stroke-linejoin="round"/><circle cx="29" cy="2.500" r="2.200" fill="${RO}"/>`) + '</g>'],
+    ['caballitos de mar enamorados', `<path d="M30 25Q8 13 14 3 21-5 30 5 39-5 46 3 52 13 30 25z" fill="${RO}"/><path d="M18 8q1-5 5-5" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".8" fill="none"/>${small(30, 0, '#12a5a0', '#07595a')}${small(30, 1, '#f3b01f', '#93610a')}`],
+  ].map(m => [...m, 68]);
+  const a = MOTIFS.length, all = [classic, china, sea];
+  MOTIFS.push(...all.flat());
+  let at = a;
+  return all.map(l => l.map(() => at++)); // siempre al final: las partidas guardadas usan estos números
 })();

@@ -64,11 +64,13 @@ svg{display:block}
 #miau{position:absolute;right:calc(6% + 100px);bottom:6px;max-width:min(62%,260px);padding:9px 14px;border-radius:16px 16px 2px 16px;background:#fff;color:var(--tinta);font-weight:700;font-size:17px;line-height:1.25;box-shadow:0 4px 14px #0003;z-index:3}
 .zocalo{background:var(--az) var(--azulejos);grid-template-columns:minmax(0,1fr);padding:0 16px max(20px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px}
 .cenefa{height:30px;width:calc(100% + 32px);margin:0 -16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M0 0h30v30H0z' fill='%23fff'/%3E%3Cpath d='M15 4l11 11-11 11L4 15z' fill='%231d57b8'/%3E%3Cpath d='M15 9l6 6-6 6-6-6z' fill='%23ffcb3d'/%3E%3Cpath d='M0 7l8 8-8 8zM30 7l-8 8 8 8z' fill='%23d42a41'/%3E%3Cpath d='M0 0h30v2.500H0zM0 27.500h30V30H0z' fill='%23123a82'/%3E%3C/svg%3E") center}
-.menu{width:min(100%,520px);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.menu{width:min(100%,520px);display:grid;grid-template-columns:repeat(20,minmax(0,1fr));column-gap:0;row-gap:12px;margin-inline:-5px}
+.menu .btn{margin-inline:5px;grid-column:span 6;padding-inline:4px}
+.menu #today,.menu #pick{grid-column:span 10}.menu #things{grid-column:span 8}
 .menu #play,.menu #debt{grid-column:1/-1}
 .menu .btn:not(.go){border:3px solid #7fa8e6;background:linear-gradient(#fff,#e7eefb);box-shadow:inset 0 0 0 2px #fff,0 5px 0 #0f2f6c}
 .menu #debt{background:linear-gradient(#ffe3ea,#ffc9d6)!important;border-color:#d42a41!important}
-.firma{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 9px;color:#fff;font:400 21px/1.25 var(--t);text-align:center;padding-top:4px}
+.firma{display:flex;white-space:nowrap;justify-content:center;align-items:center;gap:0 8px;color:#fff;font:400 clamp(16px,4.900vw,21px)/1.25 var(--t);text-align:center;padding-top:4px}
 .cor{width:22px;height:22px;flex:none;color:#ff6b81;animation:latido 1.100s ease-in-out infinite}
 @keyframes latido{0%,60%,100%{transform:none}20%{transform:scale(1.250)}40%{transform:scale(1.050)}}
 .btn{min-height:58px;padding:9px 16px;border-radius:14px;background:#fff;color:var(--tinta);font-weight:700;font-size:19px;line-height:1.15;box-shadow:0 5px 0 #b9c8e2;text-align:center}
@@ -84,7 +86,7 @@ svg{display:block}
 .barra p{text-align:center;font-weight:700;font-size:19px;line-height:1.2}
 .barra span{display:block;font-weight:400;font-size:17px}
 .chico{min-height:48px;padding:6px 14px;border-radius:12px;background:#fff;color:var(--tinta);font-weight:700;font-size:17px}
-#say{color:#fff;text-align:center;font-size:18px;line-height:1.25;padding:6px 12px 0;min-height:34px;display:grid;place-items:center;text-wrap:balance}
+#say{color:#fff;font-weight:700;text-shadow:0 1px 3px #000a,0 0 10px #0008;text-align:center;font-size:18px;line-height:1.25;padding:6px 12px 0;min-height:34px;display:grid;place-items:center;text-wrap:balance}
 #game{--s1:#0f3179;--s2:#4a90dc;--m1:#6aa6e6;--m2:#3977c8;--m3:#1d4f9f;--m4:#123a82;--astro:#ffe9b0;--bar:#0f2f6c}
 #game.e1{--s1:#0b4a4a;--s2:#57b79d;--m1:#7fcbb3;--m2:#3f9f88;--m3:#1d7566;--m4:#0e534d;--bar:#0a3f3e}
 #game.e2{--s1:#4f1748;--s2:#f0834f;--m1:#f5a56b;--m2:#cf5a55;--m3:#963558;--m4:#5e1f4c;--astro:#ffd35e;--bar:#431240}
@@ -110,11 +112,20 @@ svg{display:block}
 .t i{font-style:normal;position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:linear-gradient(160deg,#fffffc,#fdfbf3 50%,#ece7d8);
  box-shadow:inset 0 0 0 1px #d8d3c2,inset 0 2px 1px 1px #fff,inset 0 -4px 5px -2px #b7ad9259,0 calc(var(--d)*.45) 0 #ddd7c4,0 var(--d) 0 var(--lomo),0 calc(var(--d)*1.080) 0 1px #0b3d2b,0 calc(var(--d)*1.500) var(--d) #00000073;transition:transform .13s}
 .t svg{width:86%;height:86%}
-.dim .t.no i{background:linear-gradient(160deg,#b4bccb,#9aa4b8);box-shadow:inset 0 0 0 1px #8791a6,0 calc(var(--d)*.45) 0 #808a9f,0 var(--d) 0 #17573f,0 calc(var(--d)*1.080) 0 1px #0b2b20,0 calc(var(--d)*1.400) var(--d) #00000066}
-.dim .t.no svg{opacity:.5}
+/* Pisos: cada altura lleva su canto, y las tapadas se oscurecen más cuanto más abajo están */
+#board .t{--lomo:#1f9468;--n1:#8fa3c4;--n2:#7089b1;--nb:#3c5480}
+#board .p1{--lomo:#1c86b8;--n1:#a9bad6;--n2:#8ba1c6;--nb:#4c669a}
+#board .p2{--lomo:#e0902a;--n1:#c3cfe4;--n2:#a7b7d5;--nb:#6079a8}
+#board .p3{--lomo:#cf3a4c;--n1:#cbd6e9;--n2:#b0bfdc;--nb:#7389b4}
+#board .p4{--lomo:#8447b8;--n1:#d2dced;--n2:#b9c7e1;--nb:#8598bd}
+#board .t i{box-shadow:inset 0 0 0 1px #d8d3c2,inset 0 2px 1px 1px #fff,0 calc(var(--d)*.45) 0 #ddd7c4,0 var(--d) 0 var(--lomo),0 calc(var(--d)*.5) 0 2px #0a1c40,0 var(--d) 0 2px #0a1c40,0 calc(var(--d)*1.700) calc(var(--d)*1.300) 2px #020a1fb3}
+.dim .t.no i{background:linear-gradient(160deg,var(--n1),var(--n2))!important}
+#board.dim .t.no i{box-shadow:inset 0 0 0 1px #ffffff40,0 calc(var(--d)*.45) 0 var(--nb),0 var(--d) 0 var(--lomo),0 calc(var(--d)*.5) 0 1.500px #0a1c40,0 var(--d) 0 1.500px #0a1c40,0 calc(var(--d)*1.500) var(--d) 1px #020a1f80}
+.dim .t.no svg{opacity:.82}
+#board .t.tapa i{background:#ffe9a8!important;box-shadow:0 0 0 4px var(--rojo),0 calc(var(--d) + 4px) 0 var(--lomo)}
 .t.sel{z-index:9000!important}
 .t.sel i{transform:translateY(calc(var(--d)*-1));background:#fff3c4;box-shadow:0 0 0 5px var(--sol),0 calc(var(--d)*1.400 + 5px) 0 var(--barro),0 calc(var(--d)*2.600) calc(var(--d)*1.200) #061947aa}
-.t.hint i{animation:late .7s ease-in-out infinite alternate;background:#fff3c4;box-shadow:0 0 0 5px var(--sol),0 calc(var(--d) + 5px) 0 var(--lomo)}
+.t.hint i,#board .t.hint i{animation:late .7s ease-in-out infinite alternate;background:#fff3c4;box-shadow:0 0 0 5px var(--sol),0 calc(var(--d) + 5px) 0 var(--lomo)}
 @keyframes late{to{transform:scale(1.070)}}
 .t:active i{transform:translateY(calc(var(--d)*.45))}
 .t.shake i{animation:tiembla .3s}
@@ -131,13 +142,42 @@ svg{display:block}
 .ayudas svg{width:28px;height:28px;fill:none;stroke:var(--rojo);stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
 .ayudas .aviso{background:var(--sol);animation:late .7s ease-in-out infinite alternate}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
-@media(min-width:760px){.ayudas{grid-template-columns:repeat(3,190px)}#pots{grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,820px)}.pared>.f2{display:block}.menu{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,820px)}}
+@media(min-width:760px){.ayudas{grid-template-columns:repeat(3,190px)}#pots{grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,820px)}.pared>.f2{display:block}.menu{width:min(100%,860px)}.menu .btn:not(#play,#debt){grid-column:span 4}}
 @media(min-width:1200px) and (min-height:640px){.pared>.ventana{display:block;left:3.500%;bottom:36px;width:150px}.pared>.puerta{display:block;right:3.500%;bottom:0;width:150px}#gato{margin-right:17%}#miau{right:calc(17% + 108px)}}
 @media(orientation:landscape) and (max-height:540px){
  #game{grid-template:auto auto minmax(0,1fr)/160px minmax(0,1fr) 130px}#game::before{content:"";grid-area:1/1/4/2;background:var(--bar)}.montes{bottom:0!important}
  .barra{grid-area:1/1;grid-template-columns:auto auto;padding:8px 6px}.barra p{grid-area:2/1/3/3}.barra .chico{padding:4px 7px;font-size:16px}
  #tray{grid-area:2/1;grid-template-columns:auto auto;margin-top:2px}#say{grid-area:3/1;font-size:16px;padding:10px 8px 4px}
  #wrap{grid-area:1/2/4/3}.ayudas{grid-area:1/3/4/4;grid-template-columns:1fr;align-content:center}}
+
+/* Colecciones */
+h3{margin:0;font:400 24px/1.15 var(--t);display:flex;justify-content:space-between;align-items:baseline;gap:10px}h3 b,summary b{font:700 17px/1.2 "Atkinson Hyperlegible",Verdana,sans-serif;color:#a3182b;white-space:nowrap}
+#colec section{display:grid;gap:10px}
+#bazar{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:9px}
+#bazar>*{border-radius:14px;padding:9px 5px;display:grid;justify-items:center;align-content:start;gap:6px;font-size:15px;line-height:1.15;font-weight:700;text-align:center;background:#fff;box-shadow:inset 0 0 0 2px #b9c8e2,0 4px 0 #b9c8e2}
+#bazar .gordo{background:#fff3c4;box-shadow:inset 0 0 0 3px #e0a21a,0 4px 0 #b97d0b}
+#bazar svg{width:min(100%,76px)}#bazar div{background:#dbe4f3;box-shadow:none;color:#41527a}#bazar div.gordo{background:#f4e6b8;box-shadow:inset 0 0 0 2px #e0a21a;color:#6b4c06}
+#bazar div b{font:400 46px/76px var(--t);opacity:.5}
+#albumes{display:grid;gap:8px}
+details{border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px #b9c8e2;padding:0 12px}details[open]{padding-bottom:12px}
+summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:19px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"";flex:none;width:9px;height:9px;border:solid var(--az);border-width:0 3px 3px 0;transform:rotate(-45deg);transition:transform .15s}details[open] summary::before{transform:rotate(45deg)}summary b{margin-left:auto}
+details p{font-size:16px;margin-bottom:10px}
+.cromos{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:9px}
+.cromos div{display:grid;justify-items:center;gap:3px}
+.cromos i{font-style:normal;width:100%;aspect-ratio:.86;display:grid;place-items:center;border-radius:9px;background:#e3e9f3}
+.cromos svg{width:82%;height:82%;filter:grayscale(1);opacity:.35}
+.cromos .si i{background:#fffdf6;box-shadow:inset 0 0 0 2px #e0a21a,0 3px 0 var(--lomo)}.cromos .si svg{filter:none;opacity:1}
+.cromos small{font-size:15px;font-weight:700;line-height:1.1}.cromos .si small{color:#1d6335}
+#premio>div{text-align:center;justify-items:center;overflow:hidden}
+#premio.gordo{background:linear-gradient(#fff3c4,var(--cal) 60%)}
+#premiodib{width:clamp(120px,24vh,190px);position:relative;isolation:isolate}
+#premiodib svg{overflow:visible;animation:cuelga .8s cubic-bezier(.3,1.600,.5,1) both}
+#premiodib::before{content:"";position:absolute;inset:-34px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(#ffcb3d80 0 15deg,#ffcb3d00 15deg 30deg);-webkit-mask:radial-gradient(#000 30%,#0000 70%);mask:radial-gradient(#000 30%,#0000 70%);animation:gira 24s linear infinite}
+#premiotxt{font-size:21px;line-height:1.3;font-weight:700;text-wrap:balance}
+#premionum{font-size:16px}
+#wingap:empty{display:none}
+.saluda{transform-origin:60px 48px;animation:cola 1s ease-in-out infinite alternate}
 
 /* Cuadros */
 dialog{border:0;padding:0;width:min(94vw,560px);max-height:92%;border-radius:20px;background:var(--cal);color:var(--tinta);box-shadow:0 20px 60px #04123799;overflow:auto}
@@ -180,10 +220,10 @@ dialog .btn{width:100%}
 @media(orientation:portrait) and (max-height:720px){
  .barra{padding:6px 10px}.barra p{line-height:1.12}#tray{margin-top:7px;padding:7px 10px 8px}#say{padding-top:7px;min-height:29px;font-size:17px}
  #wrap{margin:4px 4px 6px}.ayudas{padding:9px 10px 11px}.ayudas button{min-height:56px;font-size:17px}.ayudas svg{width:24px;height:24px}
- .listo{position:sticky;bottom:12px}.sw{min-height:50px;line-height:1.2;padding-block:4px}
+ .listo{position:sticky;bottom:12px;z-index:1}.sw{min-height:50px;line-height:1.2;padding-block:4px}
  .tejas{height:34px;background-size:auto 34px}.rotulo{font-size:31px;padding:11px 20px 12px}.pared{gap:3px;padding-top:6px}
  #pots{grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}#gato{width:78px}#miau{right:calc(6% + 80px)}.cuenta{font-size:17px}
- .cenefa{height:22px}.zocalo{gap:8px;padding-bottom:10px}.menu{gap:9px}.menu .btn{min-height:52px;font-size:17px;padding:5px 6px}.menu .btn small{font-size:15px;margin-top:1px}.menu .go{min-height:62px;font-size:23px}.firma{font-size:17px;gap:0 6px;flex-wrap:nowrap;white-space:nowrap;padding-top:1px}.cor{width:18px;height:18px}
+ .cenefa{height:22px}.zocalo{gap:8px;padding-bottom:10px}.menu{row-gap:9px}.menu .btn{min-height:52px;font-size:17px;padding:5px 6px}.menu .btn small{font-size:15px;margin-top:1px}.menu .go{min-height:62px;font-size:23px}.firma{font-size:17px;gap:0 6px;flex-wrap:nowrap;white-space:nowrap;padding-top:1px}.cor{width:18px;height:18px}
  dialog>div{padding:18px 16px;gap:11px}dialog .btn{min-height:52px}dialog .go{font-size:22px}.beso{width:96px}h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -205,7 +245,8 @@ dialog .btn{width:100%}
     <div class="menu">
       <button class="btn go" id="play" data-act="play"></button>
       <button class="btn" id="today" data-act="today"></button>
-      <button class="btn" id="pick" data-act="boards">Elegir nivel<small>Hay 500</small></button>
+      <button class="btn" id="pick" data-act="boards">Elegir nivel<small>Hay 500, ahí es na</small></button>
+      <button class="btn" id="things" data-act="things"></button>
       <button class="btn" id="how" data-act="help">Cómo se juega</button>
       <button class="btn" id="set" data-act="settings">Ajustes</button>
       <button class="btn" id="debt" data-act="debts" hidden></button>
@@ -235,15 +276,16 @@ dialog .btn{width:100%}
   <h2 id="wintitle">¡Tablero limpio!</h2>
   <div id="prize"></div>
   <p id="wintext"></p>
+  <p id="wingap"></p>
   <p id="winnote"><b></b></p>
-  <button class="btn go" data-act="next">Siguiente nivel</button>
+  <button class="btn go" data-act="next">¡Venga, otro!</button>
   <button class="btn" data-act="home">Ver mi patio</button>
 </div></dialog>
 
 <dialog id="stuck"><div>
-  <h2>La bandeja está llena</h2>
+  <h2>Ofú, la bandeja está llena</h2>
   <p id="stucktext"></p>
-  <button class="btn go" data-act="revive">Revivir<small>A cambio de un favor</small></button>
+  <button class="btn go" data-act="revive">Revivir<small>A cambio de un favorcito</small></button>
   <button class="btn" data-act="mix">Barajar</button>
   <button class="btn" data-act="undo">Deshacer</button>
   <button class="btn" data-act="again">Empezar otra vez</button>
@@ -256,8 +298,8 @@ dialog .btn{width:100%}
   <p id="retonota" role="status"></p>
   <button class="btn go" id="hecho" data-act="did"></button>
   <button class="btn" data-act="owe">Se lo debo a Ylay</button>
-  <button class="btn" data-act="swap">Prefiero otra cosa</button>
-  <button class="btn" data-act="nope">Ahora no</button>
+  <button class="btn" data-act="swap">Otra cosa, porfa</button>
+  <button class="btn" data-act="nope">Ahora no, miarma</button>
 </div></dialog>
 
 <dialog id="deudas"><div>
@@ -266,13 +308,28 @@ dialog .btn{width:100%}
   <button class="btn go" data-act="close">Cerrar</button>
 </div></dialog>
 
+<dialog id="colec"><div>
+  <h2>Mis colecciones</h2>
+  <section><h3>El todo a 1 €<b id="bazarn"></b></h3><p id="bazartxt"></p><div id="bazar"></div></section>
+  <section><h3>Cromos de las fichas</h3><p>Junta cinco parejas de una ficha y te llevas su cromo.</p><div id="albumes"></div></section>
+  <button class="btn go listo" data-act="close">Cerrar</button>
+</div></dialog>
+
+<dialog id="premio"><div>
+  <h2 id="premiotit"></h2>
+  <div id="premiodib"></div>
+  <p id="premiotxt"></p>
+  <p id="premionum"></p>
+  <button class="btn go" id="bolsa" data-act="bag"></button>
+</div></dialog>
+
 <dialog id="help"><div>
   <h2>Cómo se juega</h2>
-  <div class="paso"><div class="demo" id="d1"></div><p><b>Toca una ficha</b> y sube a la bandeja. Toca otra igual y desaparecen las dos.</p></div>
-  <div class="paso"><div class="demo" id="d2"></div><p><b>Tienen que estar libres:</b> sin otra encima y con un lado despejado. Las que no se pueden tocar están oscuras.</p></div>
-  <div class="paso"><div class="demo" id="d3"></div><p><b>En la bandeja caben cuatro.</b> Si se llena y no hay pareja, baraja o deshaz.</p></div>
-  <p>Al limpiar el tablero ganas una maceta para tu patio. No hay tiempo ni vidas. En modo difícil las ayudas están contadas; se quita en Ajustes. Si se acaban, un beso a Ylay lo arregla.</p>
-  <button class="btn go listo" data-act="close">Entendido</button>
+  <div class="paso"><div class="demo" id="d1"></div><p><b>Toca una ficha</b> y sube a la bandeja. Toca otra igual y se van las dos, ea.</p></div>
+  <div class="paso"><div class="demo" id="d2"></div><p><b>Tienen que estar libres:</b> sin otra encima y con un lao despejao. Las que no se pueden tocar están oscuras. El color del canto dice en qué piso está ca una.</p></div>
+  <div class="paso"><div class="demo" id="d3"></div><p><b>En la bandeja caben cuatro.</b> Si se llena y no hay pareja, no pasa na: baraja o deshaz.</p></div>
+  <p>Ca tablero limpio es una maceta pa tu patio, y ca 25 niveles te llevas una tontería del todo a 1 €. No hay prisa ni vidas. En modo difícil las ayudas están contás; se quita en Ajustes. Si se acaban, un beso a Ylay lo arregla.</p>
+  <button class="btn go listo" data-act="close">Enterao, ¡al lío!</button>
 </div></dialog>
 
 <dialog id="settings"><div>
@@ -280,8 +337,8 @@ dialog .btn{width:100%}
   <div>
     <label class="sw"><span>Sonidos</span><input type="checkbox" id="o-sfx"></label>
     <label class="sw"><span>Música</span><input type="checkbox" id="o-music"></label>
-    <label class="sw"><span>Oscurecer las fichas tapadas<small>Ayuda a ver cuáles se pueden tocar</small></span><input type="checkbox" id="o-dim"></label>
-    <label class="sw"><span>Modo difícil<small>Más escondidas y con ayudas contadas</small></span><input type="checkbox" id="o-hard"></label>
+    <label class="sw"><span>Oscurecer las fichas tapás<small>Pa ver bien cuáles se pueden tocar</small></span><input type="checkbox" id="o-dim"></label>
+    <label class="sw"><span>Modo difícil<small>Más escondías y con ayudas contás</small></span><input type="checkbox" id="o-hard"></label>
     <label class="sw"><span>Fichas del patio<small>Limones y abanicos en vez de las chinas</small></span><input type="checkbox" id="o-patio"></label>
   </div>
   <p style="font-size:16px">Los dos últimos cambian en el siguiente tablero.</p>
@@ -298,12 +355,13 @@ dialog .btn{width:100%}
 </div></dialog>
 
 <canvas id="fx" aria-hidden="true"></canvas>
-<script src="logic.js"></script>
-<script src="art.js"></script>
-<script src="fichas.js"></script>
-<script src="decorado.js"></script>
-<script src="sound.js"></script>
-<script src="retos.js"></script>
-<script src="game.js"></script>
+<script src="logic.js?v=5aaf9672"></script>
+<script src="art.js?v=5aaf9672"></script>
+<script src="fichas.js?v=5aaf9672"></script>
+<script src="decorado.js?v=5aaf9672"></script>
+<script src="sound.js?v=5aaf9672"></script>
+<script src="retos.js?v=5aaf9672"></script>
+<script src="coleccion.js?v=5aaf9672"></script>
+<script src="game.js?v=5aaf9672"></script>
 </body>
 </html>

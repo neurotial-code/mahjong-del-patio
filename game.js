@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), KEY = 'mahjong-del-patio', SLOTS = 18;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap = s => s[0].toUpperCase() + s.slice(1);
-let S = { level: 1, done: [], wins: 0, debts: [], today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false }, game: null, park: {} };
+let S = { level: 1, done: [], wins: 0, debts: [], album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false }, game: null, park: {} };
 let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
 
 $('defs').innerHTML = MOTIFS.map((m, i) => `<symbol id="m${i}" viewBox="0 0 60 ${m[2] || 60}" overflow="visible">${m[1]}</symbol>`).join('');
@@ -23,6 +23,8 @@ function adopt(d) {
   S = { ...S, ...d, opt: { ...S.opt, ...d.opt } };
   S.level = Math.min(S.level, LEVELS + 1);
   S.debts = (Array.isArray(S.debts) ? S.debts : []).filter(i => FAVORS[i]);
+  S.album = {};
+  for (const k in d.album || {}) if (MOTIFS[k] && d.album[k] > 0) S.album[k] = Math.min(9999, +d.album[k]);
   if (!Array.isArray(d.done)) S.done = Array.from({ length: S.level - 1 }, (_, i) => i + 1); // de antes de los 500 niveles
   const g = S.game, sane = x => x && x.b >= 0 && x.b < LEVELS && Array.isArray(x.tiles) && x.tiles.some(t => !t.g) && x.tiles.every(t => MOTIFS[t.k]);
   const p = S.park || {}; S.park = {};
@@ -45,7 +47,7 @@ const kinds = () => hold().map(t => t.k);
 const pairsLeft = () => (live().length + S.game.tray.length) / 2;
 
 function begin(mode, b, mir, seed, level) {
-  const hard = S.opt.hard, tiles = newTiles(b, mir, seed, level, S.opt.patio ? [PATIO] : GROUPS, hard).map(t => ({ ...t, g: 0 }));
+  const hard = S.opt.hard, tiles = newTiles(b, mir, seed, level, S.opt.patio ? [PATIO, GROUPS[2]] : GROUPS, hard).map(t => ({ ...t, g: 0 }));
   const max = k => Math.max(...tiles.map(t => t[k]));
   S.game = { mode, b, mir, seed, level, tiles, W: max('x') + 2, H: max('y') + 2, Z: max('z'), tray: [], undo: [], run: 0, aids: hard ? { hint: 3, mix: 2, undo: 5 } : null };
   save(); show('game', true);
@@ -87,11 +89,13 @@ function drawHome() {
   $('home').className = h >= 21 || h < 7 ? 'noche' : h >= 19 ? 'tarde' : '';
   $('miau').hidden = true;
   $('debt').hidden = !S.debts.length;
-  $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosa a Ylay' : `Le debes ${S.debts.length} cosas a Ylay`;
-  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio de macetas' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas`;
+  $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosita a Ylay' : `Le debes ${S.debts.length} cositas a Ylay`;
+  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas`;
   const g = S.game;
-  $('play').innerHTML = g ? `Seguir jugando<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Has superado los 500!</small>' : `Jugar<small>Nivel ${S.level} de ${LEVELS}</small>`;
-  $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganado' : 'Nuevo cada día'}</small>`;
+  $('play').innerHTML = g ? `¡Sigue, miarma!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Arsa, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
+  $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganao' : 'Uno nuevo ca día'}</small>`;
+  const n = prizes();
+  $('things').innerHTML = `Colecciones<small>${n ? n === 1 ? '1 tontería' : n + ' tonterías' : 'Todo a 1 €'}</small>`;
 }
 function mini(b) {
   const s = slots(b, false), w = Math.max(...s.map(t => t.x)) + 2, h = Math.max(...s.map(t => t.y)) + 2;
@@ -104,7 +108,7 @@ function drawLevels(p) {
   const first = page * PAGE + 1, done = new Set(S.done);
   $('range').textContent = `Niveles ${first} a ${first + PAGE - 1}`;
   $('hops').innerHTML = [0, 100, 200, 300, 400].map(n => `<button data-act="jump" data-p="${n / PAGE}" aria-pressed="${Math.floor((first - 1) / 100) * 100 === n}">${n + 1}</button>`).join('');
-  $('lista').innerHTML = Array.from({ length: PAGE }, (_, i) => first + i).map(n => `<button data-act="level" data-n="${n}" class="${n === S.level ? 'ahora' : ''}">${mini(n - 1)}<span>Nivel ${n}<small>${done.has(n) ? 'Superado' : n === S.level ? 'Te toca este' : slots(n - 1).length + ' fichas'}</small></span></button>`).join('');
+  $('lista').innerHTML = Array.from({ length: PAGE }, (_, i) => first + i).map(n => `<button data-act="level" data-n="${n}" class="${n === S.level ? 'ahora' : ''}">${mini(n - 1)}<span>Nivel ${n}<small>${done.has(n) ? 'Superao' : n === S.level ? 'Te toca este' : slots(n - 1).length + ' fichas'}</small></span></button>`).join('');
   $('prev').disabled = !page; $('more').disabled = page === LEVELS / PAGE - 1;
   $('boards').scrollTop = 0;
 }
@@ -117,7 +121,7 @@ function drawGame(deal) {
   $('board').className = S.opt.dim ? 'dim' : '';
   $('board').replaceChildren(...live().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x).map((t, i) => {
     const e = document.createElement('button');
-    e.className = 't' + (deal ? ' in' : '');
+    e.className = `t p${Math.min(4, t.z)}` + (deal ? ' in' : '');
     if (deal) { e.style.animationDelay = i * 9 + 'ms'; setTimeout(() => e.classList.remove('in'), 460 + i * 9); }
     e.innerHTML = `<i>${motif(t.k)}</i>`;
     e.onclick = () => tap(t);
@@ -134,7 +138,7 @@ function drawGame(deal) {
 function guide() {
   const g = S.game, left = pairsLeft();
   if (!g || g.mode !== 'level' || g.level !== 1 || S.done.includes(1) || left < 5) return;
-  if (left === 5) { if (!g.tray.length) say('¡Muy bien! Ahora sigue tú.'); return; }
+  if (left === 5) { if (!g.tray.length) say('¡Mu bien! Ahora sigue tú.'); return; }
   const p = bestMove(live(), kinds(), Math.random);
   if (!p) return;
   els.get(p[0].id).classList.add('hint');
@@ -184,11 +188,16 @@ const say = t => { $('say').textContent = t; };
 function tap(t) {
   if (t.g) return;
   const g = S.game, st = stateOf(t, live()), e = els.get(t.id), no = msg => { shake(e); Sound.play('no'); say(msg); };
-  if (st === 'tapada') return no('Esa ficha tiene otra encima.');
-  if (st === 'encajada') return no('Esa ficha tiene vecinas a los dos lados.');
-  if (!canTake(t, kinds())) { shake($('tray')); return no('Llena: toca una igual a las de arriba.'); }
+  if (st === 'tapada') {
+    const over = live().filter(b => b.z > t.z && near(b, t)).map(b => els.get(b.id)); // señala las que la tapan
+    over.forEach(o => { o.classList.add('tapa'); setTimeout(() => o.classList.remove('tapa'), 1100); });
+    return no(any(NOPE.tapada));
+  }
+  if (st === 'encajada') return no(any(NOPE.encajada));
+  if (!canTake(t, kinds())) { shake($('tray')); return no('No cabe: toca una igual a las de arriba.'); }
   remember();
   const from = e.getBoundingClientRect(), mate = hold().find(x => x.k === t.k);
+  let news = '';
   e.remove(); els.delete(t.id);
   if (mate) {
     g.tray = g.tray.filter(id => id !== mate.id);
@@ -197,8 +206,8 @@ function tap(t) {
     clash(held.get(mate.id), t.k, from);
     held.delete(mate.id);
     if (S.opt.sfx && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(18); } catch {}
-    const cheer = { 4: '¡Olé!', 8: '¡Qué arte!', 13: '¡Vaya racha!', 20: '¡Imparable!' }[g.run];
-    if (cheer) ole(cheer);
+    news = stick(t.k);
+    if (news[1]) ole('¡Colección!'); else if (OLES[g.run]) ole(any(OLES[g.run]));
   } else {
     g.tray.push(t.id); t.g = 2;
     Sound.play('pick');
@@ -208,7 +217,7 @@ function tap(t) {
   if (!live().length) return win();
   refresh(); save();
   const n = g.tray.length;
-  say(mate ? '' : n === CAP ? 'Llena: toca una igual a las de arriba.' : n === CAP - 1 ? 'Queda un solo hueco en la bandeja.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
+  say(mate ? news[0] || '' : n === CAP ? 'Está hasta arriba: toca una igual.' : n === CAP - 1 ? 'Ojú, que queda un hueco na más.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
   guide();
   if (isStuck(live(), kinds())) setTimeout(() => { if (S.game === g && isStuck(live(), kinds())) stuck(); }, 650);
 }
@@ -238,18 +247,19 @@ function fly(e, from) {
 }
 function stuck() {
   const mix = has('mix'), undo = has('undo') && S.game.undo.length > 0;
-  say('Bandeja llena y sin pareja.');
+  say('Bandeja llena y sin pareja. Ofú.');
   $('mix').classList.toggle('aviso', mix);
   $('stuck').querySelector('[data-act=mix]').hidden = !mix;
   $('stuck').querySelector('[data-act=undo]').hidden = !undo;
-  $('stucktext').textContent = 'No hay ninguna ficha libre igual a las cuatro de arriba. ' + (mix ? 'Puedes barajar o revivir.' : 'Pero puedes revivir y seguir donde estabas.');
+  $('stucktext').textContent = 'No hay ninguna ficha libre igual a las cuatro de arriba. ' + (mix ? 'No pasa na: baraja o revive.' : 'No pasa na: revive y sigue donde estabas.');
   if (!document.querySelector('dialog[open]') && !$('game').hidden) $('stuck').showModal();
 }
 function win() {
   const g = S.game;
+  let prize = 0;
   S.game = null; S.wins++; freshPot = true;
   if (g.mode === 'level') {
-    if (!S.done.includes(g.level)) S.done.push(g.level);
+    if (!S.done.includes(g.level)) { S.done.push(g.level); if (S.done.length % PRIZE === 0) prize = prizes(); }
     S.level = Math.max(S.level, g.level + 1);
     // al pasar del último, vuelve al primero que quede pendiente
     if (S.level > LEVELS) { S.level = 1; while (S.done.includes(S.level)) S.level++; }
@@ -259,27 +269,61 @@ function win() {
   save();
   $('left').textContent = '¡Terminado!'; $('undo').disabled = true;
   const shown = (S.wins - 1) % SLOTS + 1;
-  $('wintitle').textContent = g.mode === 'level' ? (S.level > LEVELS ? '¡Has superado los 500 niveles!' : `¡Nivel ${g.level} superado!`) : '¡Tablero limpio!';
+  $('wintitle').textContent = g.mode === 'level' ? (S.level > LEVELS ? '¡Te has pasao los 500 niveles!' : `¡Nivel ${g.level} superao!`) : '¡Tablero limpio!';
   $('win').querySelector('[data-act=next]').hidden = after > LEVELS;
   $('prize').innerHTML = pot(S.wins - 1);
-  $('wintext').textContent = `Has ganado ${PLANTS[(S.wins - 1) % PLANTS.length][0]}. ` + (shown === SLOTS ? '¡Has llenado el patio! Empiezas uno nuevo.' : `Llevas ${shown} de ${SLOTS} macetas.`);
+  $('wintext').textContent = `Has ganao ${PLANTS[(S.wins - 1) % PLANTS.length][0]}. ` + (shown === SLOTS ? '¡Has llenao el patio! Empiezas uno nuevo.' : `Llevas ${shown} de ${SLOTS} macetas.`);
+  const left = PRIZE - S.done.length % PRIZE;
+  $('wingap').textContent = g.mode !== 'level' || prizes() >= PRIZES.length ? '' : left === 1 ? '¡Al próximo nivel te cae algo del todo a 1\u00a0€!' : `Te faltan ${left} niveles pa la próxima tontería del todo a 1\u00a0€.`;
   $('winnote').firstChild.textContent = any(CHEERS);
   setTimeout(() => {
     if ($('game').hidden || S.game) return;
     Sound.play('win');
-    $('win').showModal();
+    if (prize) showPrize(prize - 1, true); else $('win').showModal();
     for (let i = 0; i < 5; i++) setTimeout(() => shards(innerWidth * (.15 + i * .175), innerHeight * .2, 26, ['#ef6fa3', '#d42a41', '#ffcb3d', '#fff']), i * 130);
   }, 700);
 }
 
-/* ---------- Favores a Ylay ---------- */
+/* ---------- Colecciones ---------- */
 const any = list => list[Math.floor(Math.random() * list.length)];
-const ASK = { revive: 'Para revivir…', hint: '¿Otra pista?', mix: '¿Barajar otra vez?', undo: '¿Más deshacer?' };
+const prizes = () => Math.min(PRIZES.length, Math.floor(S.done.length / PRIZE));
+const toy = p => `<svg viewBox="0 0 80 80" aria-hidden="true">${p[2]}</svg>`;
+const got = k => (S.album[k] || 0) >= CROMO;
+// Apunta una pareja en el álbum. Devuelve [aviso, ¿colección completa?]
+function stick(k) {
+  S.album[k] = (S.album[k] || 0) + 1;
+  if (S.album[k] !== CROMO) return ['', false];
+  const set = SETS.find(s => s[1].includes(k)), full = set[1].every(got);
+  return full ? [`«${set[0]}» completa. ${set[2]}`, true] : [`Cromo nuevo: ${MOTIFS[k][0]}.`, false];
+}
+let fresh = false; // true: premio recién ganado, al cerrarlo sigue la pantalla de victoria
+function showPrize(i, won) {
+  const p = PRIZES[i];
+  fresh = won;
+  $('premiotit').textContent = won ? `¡Has desbloqueao ${p[0]}!` : cap(p[0].replace(/^(un|una|unos|unas|el) /, ''));
+  $('premiodib').innerHTML = toy(p); $('premiotxt').textContent = p[1];
+  $('premionum').textContent = `${p[3] ? 'Premio gordo' : 'Tontería'} número ${i + 1} de ${PRIZES.length}. Valorao en 1\u00a0€.`;
+  $('premio').className = p[3] ? 'gordo' : ''; $('bolsa').textContent = won ? '¡Pa la saca!' : 'A la saca otra vez';
+  $('premio').showModal(); if (!won) Sound.play('pick');
+}
+function drawThings() {
+  const n = prizes(), left = PRIZE - S.done.length % PRIZE;
+  $('bazar').innerHTML = PRIZES.map((p, i) => i < n ? `<button data-act="toy" data-i="${i}" class="${p[3] ? 'gordo' : ''}">${toy(p)}<span>${cap(p[0].replace(/^(un|una|unos|unas|el) /, ''))}</span></button>` : `<div class="${p[3] ? 'gordo' : ''}"><b aria-hidden="true">?</b><span>Con ${(i + 1) * PRIZE} niveles</span></div>`).join('');
+  $('bazarn').textContent = `${n} de ${PRIZES.length}`;
+  $('bazartxt').textContent = n < PRIZES.length ? `Ca ${PRIZE} niveles que te pasas, una tontería. Te ${left === 1 ? 'falta 1' : 'faltan ' + left}.` : 'Lo tienes to. El bazar es tuyo.';
+  $('albumes').innerHTML = SETS.map(([name, list, , note]) => {
+    const c = list.filter(got).length;
+    return `<details><summary>${name}<b>${c === list.length ? '¡Completa!' : c + ' de ' + list.length}</b></summary>${note ? `<p>${note}</p>` : ''}<div class="cromos">${list.map(k => `<div class="${got(k) ? 'si' : ''}" role="img" aria-label="${cap(MOTIFS[k][0])}, ${got(k) ? 'conseguida' : (S.album[k] || 0) + ' de ' + CROMO}"><i>${motif(k)}</i><small>${got(k) ? '✓' : (S.album[k] || 0) + '/' + CROMO}</small></div>`).join('')}</div></details>`;
+  }).join('');
+}
+
+/* ---------- Favores a Ylay ---------- */
+const ASK = { revive: 'Pa revivir…', hint: '¿Otra pista, miarma?', mix: '¿Otra vez a barajar?', undo: '¿Más deshacer?' };
 const GIFT = {
-  revive: () => { deck(); if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives!'); say('La bandeja está vacía. ¡A por ello!'); },
-  hint: () => { S.game.aids.hint += 2; say('Tienes 2 pistas más.'); },
-  mix: () => { S.game.aids.mix++; say('Puedes barajar una vez más.'); },
-  undo: () => { S.game.aids.undo += 3; say('Puedes deshacer 3 veces más.'); },
+  revive: () => { deck(); if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
+  hint: () => { S.game.aids.hint += 2; say('Ea, 2 pistas más pa ti.'); },
+  mix: () => { S.game.aids.mix++; say('Ea, puedes barajar otra vez.'); },
+  undo: () => { S.game.aids.undo += 3; say('Ea, puedes deshacer 3 veces más.'); },
 };
 let want = '', favor = 0;
 function ask(kind) {
@@ -317,7 +361,7 @@ function deck() {
 /* ---------- Ayudas ---------- */
 let purr = 0;
 function drawDebts() {
-  $('debe').innerHTML = S.debts.map((f, i) => `<p>${FAVORS[f][2]}<button class="btn" data-act="pay" data-i="${i}">Pagado</button></p>`).join('') || '<p>Todo pagado. Aunque un beso de más nunca sobra.</p>';
+  $('debe').innerHTML = S.debts.map((f, i) => `<p>${FAVORS[f][2]}<button class="btn" data-act="pay" data-i="${i}">Pagao</button></p>`).join('') || '<p>To pagao. Aunque un beso de más nunca sobra.</p>';
 }
 const acts = {
   home: () => show('home'),
@@ -355,13 +399,16 @@ const acts = {
   mix: () => {
     if (!S.game) return;
     if (!has('mix')) return ask('mix');
-    spend('mix'); deck(); say('Fichas barajadas.'); save();
+    spend('mix'); deck(); say('Ea, to barajao.'); save();
   },
   revive: () => { if (S.game) ask('revive'); },
-  did: () => grant(['Comprobando con Ylay…', any(VERDICTS)], 1500),
-  owe: () => { S.debts.push(favor); grant(['Apuntado en la libreta…', 'Ylay no se olvida, ¿eh?'], 900); },
+  did: () => grant(['Preguntándole a Ylay…', any(VERDICTS)], 1500),
+  owe: () => { S.debts.push(favor); grant(['Apuntao en la libreta…', 'Que Ylay no se olvida, ¿eh?'], 900); },
   swap: () => pickFavor(-1),
   nope: () => { $('reto').close(); if (S.game && isStuck(live(), kinds())) stuck(); },
+  things: () => { drawThings(); $('colec').showModal(); $('colec').scrollTop = 0; },
+  toy: e => showPrize(+e.dataset.i, false),
+  bag: () => { $('premio').close(); if (fresh) { fresh = false; if (!$('game').hidden) $('win').showModal(); } },
   debts: () => { drawDebts(); $('deudas').showModal(); },
   pay: e => { S.debts.splice(+e.dataset.i, 1); save(); Sound.play('hint'); drawHome(); drawDebts(); },
   cat: () => { const m = $('miau'), old = m.textContent; do m.textContent = any(MEOWS); while (m.textContent === old); m.hidden = false; Sound.play('pick'); clearTimeout(purr); purr = setTimeout(() => { m.hidden = true; }, 3800); },
@@ -370,6 +417,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b && !b.disabled) acts[b.dataset.act](b);
 });
+$('premio').addEventListener('cancel', e => { e.preventDefault(); acts.bag(); });
 $('reto').addEventListener('cancel', e => { e.preventDefault(); if (!$('reto').classList.contains('mira')) acts.nope(); });
 // iPhone solo deja sonar al levantar el dedo; se reintenta en cada toque por si una llamada lo cortó
 for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { if (S.opt.sfx || S.opt.music) Sound.unlock(); }, { passive: true, capture: true });
@@ -424,10 +472,10 @@ function ole(text) {
 /* ---------- Arranque ---------- */
 $('scene').innerHTML = SCENE; $('kiss').innerHTML = KISS; $('cor').innerHTML = heart;
 $('pared').insertAdjacentHTML('afterbegin', `${VINE}<div class="farol">${lantern}</div><div class="farol f2">${lantern}</div>${WINDOW}${DOOR}`);
-const [K1, K2] = GROUPS;
+const [K1, K2, K3] = GROUPS;
 const demo = (id, list) => { $(id).innerHTML = list.map(([k, x, y, c]) => `<span class="t ${c}" style="left:${x}px;top:${y}px"><i>${motif(k)}</i></span>`).join(''); };
 demo('d1', [[K1[31], 14, 20, ''], [K1[31], 74, 20, '']]);
-demo('d3', [[K1[20], 6, 32, ''], [K2[3], 37, 32, ''], [K1[2], 68, 32, '']]);
+demo('d3', [[K1[20], 6, 32, ''], [K3[0], 37, 32, ''], [K1[2], 68, 32, '']]);
 $('d3').insertAdjacentHTML('beforeend', '<span class="hueco" style="position:absolute;left:99px;top:32px"></span>');
 $('d2').classList.add('dim');
 demo('d2', [[K2[0], 1, 26, ''], [K1[13], 45, 26, 'no'], [K2[1], 89, 26, '']]);

@@ -23,7 +23,7 @@ const BOARDS = [
   ['El corazón', ['0,0|##..##/######/######/######/.####./..##..', '0,1|##..##;1,3|#####;3,5|###;4,7|##', '3,3|###;5,5|#']],
   ['El pozo', ['0,0|.####./######/##..##/##..##/######/.####.', '2,1|####;1,3|#...#/#...#/#...#;2,9|####', '3,1|###;3,9|###']],
   ['El tejado', ['0,0|..##../.####./######/######/.####./.####./.####.', '3,2|###;1,4|#####;2,7|####;2,10|####', '4,3|##;5,7|#;5,10|#']],
-  ['El azulejo', ['0,0|######/######/######/######/######', '1,1|#####/#####/#####/#####', '2,2|####/####/####', '3,3|###/###', '4,4|##']],
+  ['El azulejo', ['0,0|######/######/######/######/######', '1,1|#####/#####/#####/#####', '2,2|####/####/####', '4,2|##/##/##', '5,3|#/#']],
   ['La feria', ['0,0|######/######/######/######/######/######/######', '1,1|#####/#####;4,5|##/##;1,9|#####/#####', '2,2|####;5,5|#/#;2,10|####', '4,2|##;4,10|##']],
 ];
 
@@ -81,6 +81,7 @@ function growBoard(b) {
       if (i < 0) continue;
       out.splice(i, 1);
     }
+    if (freeOf(out).length < 2 * START) continue; // tiene que caber el arranque de START jugadas
     if (!best || Math.abs(out.length - target) < Math.abs(best.length - target)) best = out;
     if (Math.abs(best.length - target) <= 2) break;
   }
@@ -121,12 +122,24 @@ function pairsOf(live) {
   return out;
 }
 
+// Jugadas a la vista: parejas que se pueden hacer ahora mismo sin destapar nada
+const START = 3;
+function playsOf(live) {
+  const n = {};
+  freeOf(live).forEach(t => { n[t.k] = (n[t.k] || 0) + 1; });
+  return Object.values(n).reduce((s, c) => s + Math.floor(c / 2), 0);
+}
+// Las fichas con las que se abre la partida: START parejas que ya están libres al empezar
+const opening = (tiles, r) => shuffled(freeOf(tiles), r).slice(0, 2 * Math.min(START, Math.floor(freeOf(tiles).length / 2), tiles.length / 2));
+
 // Reparte dibujos jugando la partida al revés: así siempre existe solución.
 // kinds: un dibujo por pareja. Devuelve true si lo consigue.
 function deal(tiles, kinds, r, tries = 400) {
   for (let n = 0; n < tries; n++) {
     let live = tiles.slice(), ok = true;
-    const order = [];
+    const order = [], first = n < tries * .7 ? opening(tiles, r) : [];
+    for (let i = 0; i < first.length; i += 2) order.push([first[i], first[i + 1]]);
+    live = live.filter(t => !first.includes(t));
     while (live.length) {
       const f = freeOf(live);
       if (f.length < 2) { ok = false; break; }
@@ -149,8 +162,11 @@ function deal(tiles, kinds, r, tries = 400) {
 function dealHard(tiles, kinds, r, depth, bury) {
   const ks = shuffled(kinds, r), seen = new Map(), open = [];
   let live = tiles.slice(), left = kinds.length;
-  const any = a => a[Math.floor(r() * a.length)];
-  for (let s = 0; live.length; s++) {
+  const any = a => a[Math.floor(r() * a.length)], first = opening(tiles, r);
+  freeOf(tiles).forEach(t => seen.set(t, 0));
+  first.forEach((t, i) => { if (i % 2 === 0) left--; t.k = ks[left]; t.s = i; });
+  live = live.filter(t => !first.includes(t));
+  for (let s = first.length; live.length; s++) {
     const f = freeOf(live);
     f.forEach(t => { if (!seen.has(t)) seen.set(t, s); });
     let t;
@@ -234,4 +250,4 @@ function bestMove(board, hold, r, tries = 60) {
   }
   return first[0];
 }
-if (typeof module !== 'undefined') module.exports = { BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, canTake, isStuck, newTiles, reshuffle, bestMove };
+if (typeof module !== 'undefined') module.exports = { BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isStuck, newTiles, reshuffle, bestMove };
