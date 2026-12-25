@@ -129,6 +129,9 @@ svg{display:block}
 .t.sel{z-index:9000!important}
 .t.sel i{transform:translateY(calc(var(--d)*-1));background:#fff3c4;box-shadow:0 0 0 5px var(--sol),0 calc(var(--d)*1.400 + 5px) 0 var(--barro),0 calc(var(--d)*2.600) calc(var(--d)*1.200) #061947aa}
 .t.hint i,#board .t.hint i{animation:late .7s ease-in-out infinite alternate;background:#fff3c4;box-shadow:0 0 0 5px var(--sol),0 calc(var(--d) + 5px) 0 var(--lomo)}
+#tray .t.hint i{box-shadow:0 0 0 4px var(--sol),0 4px 0 4px var(--lomo)!important}
+#board .t.luego i{background:#ffe9a8!important;box-shadow:0 0 0 4px var(--sol),0 calc(var(--d) + 4px) 0 var(--lomo)!important}#board .t.luego img{opacity:1}
+.orden{position:absolute;z-index:3;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--rojo);color:#fff;font:700 20px/30px "Atkinson Hyperlegible",Verdana,sans-serif;text-align:center;box-shadow:0 0 0 3px #fff;pointer-events:none}
 @keyframes late{to{transform:scale(1.070)}}
 .t:active i{transform:translateY(calc(var(--d)*.45))}
 .t.shake i{animation:tiembla .3s}
@@ -463,7 +466,7 @@ dialog .btn{width:100%}
   <div class="paso"><div class="demo" id="d2"></div><p><b>Tienen que estar libres:</b> sin otra encima y con un lao despejao. Las que no se pueden tocar están oscuras. El color del canto dice en qué piso está ca una.</p></div>
   <div class="paso"><div class="demo" id="d3"></div><p><b>Cuatro distintas y pierdes.</b> Cuando queden tres en la bandeja, busca pareja, baraja o deshaz. Si pierdes, revives pasándote un jueguecito.</p></div>
   <p><b>Ca seis parejas</b> se llena el bote de la bandeja y te cae un regalito. Si acabas sin ayudas, te llevas tres claveles.</p>
-  <p><b>La pista nunca engaña:</b> solo señala jugadas con las que puedes ganar. Si ya no había salida, te recoloca la mesa.</p>
+  <p><b>La pista nunca engaña:</b> te enseña la jugada entera, hasta hacer pareja, y siempre con salida pa ganar. Si salen números, toca por ese orden. Si ya no había salida, te recoloca la mesa.</p>
   <p>Ca tablero limpio es una maceta pa tu patio, y ca 25 niveles te llevas una tontería del todo a 1 €. Ca tres, una <b>tarjeta de premio</b> de tu bebé: besos, abrazos y más. No hay prisa. En modo difícil las ayudas están contás; se quita en Ajustes. Si se acaban, un beso a tu bebé lo arregla.</p>
   <button class="btn go listo" data-act="close">Enterao, ¡al lío!</button>
 </div></dialog>
@@ -766,19 +769,40 @@ function solve(board, hold, limit = 2500) {
   const r = go(hold.slice());
   return r ? path.map(i => board[i]) : r === false ? null : undefined;
 }
-// Pista: lo que conviene tocar ahora (una ficha o dos). Solo se da si con ella se puede ganar; si no, null.
+// Pista: una jugada entera, las fichas que hay que tocar en orden. Siempre acaba en pareja y siempre deja la mesa ganable.
+// Primero la que hace pareja con la bandeja, luego dos iguales a la vista y, si no hay, el camino más corto hasta una pareja.
+// null si por aquí ya no se puede ganar.
 function bestMove(board, hold) {
-  let o = null;
-  // Si la solución con la que se repartió sigue valiendo, se sigue esa
-  if (board.length && board.every(t => t.s >= 0)) {
-    o = board.slice().sort((a, b) => a.s - b.s);
+  if (!board.length) return null;
+  let way = null;
+  // Si la solución con la que se repartió sigue valiendo, no hace falta buscar otra
+  if (board.every(t => t.s >= 0)) {
+    way = board.slice().sort((a, b) => a.s - b.s);
     let h = hold.slice();
-    for (const t of o) { if (!canTake(t, h)) { o = null; break; } h = h.includes(t.k) ? h.filter(k => k !== t.k) : [...h, t.k]; }
+    for (const t of way) { if (!canTake(t, h)) { way = null; break; } h = h.includes(t.k) ? h.filter(k => k !== t.k) : [...h, t.k]; }
   }
-  if (!o) o = solve(board, hold);
-  if (!o || !o.length) return null;
-  // Si una de las fichas libres ya hace pareja en ese camino, mejor enseñar la pareja entera
-  return o[1] && o[0].k === o[1].k && !hold.includes(o[0].k) ? [o[0], o[1]] : [o[0]];
+  if (!way) way = solve(board, hold);
+  if (!way) return null;
+  const free0 = new Set(freeOf(board)), seen = new Set();
+  let layer = [{ seq: [], b: board, h: hold }], tries = 40;
+  for (let len = 1; len <= 3 && layer.length; len++) {
+    const ends = [], next = [];
+    for (const s of layer) for (const t of freeOf(s.b)) {
+      const seq = [...s.seq, t], b = s.b.filter(o => o !== t);
+      if (s.h.includes(t.k)) { ends.push({ seq, b, h: s.h.filter(k => k !== t.k) }); continue; }
+      if (len === 3 || s.h.length >= CAP - 1) continue;
+      const key = seq.map(o => board.indexOf(o)).sort((p, q) => p - q).join();
+      if (!seen.has(key)) { seen.add(key); next.push({ seq, b, h: [...s.h, t.k] }); }
+    }
+    // Mejor las que ya se pueden tocar todas, y entre ellas las que más destapan
+    ends.forEach(e => { e.n = (e.seq.every(t => free0.has(t)) ? 100 : 0) + freeOf(e.b).length * 2 + e.seq.reduce((n, t) => n + t.z, 0); });
+    ends.sort((p, q) => q.n - p.n);
+    for (const e of ends) { if (tries-- <= 0) break; if (solve(e.b, e.h, 300)) return e.seq; }
+    layer = next;
+  }
+  // Muy raro: hacen falta más fichas. Se sigue el camino hasta su primera pareja
+  const h = hold.slice(), i = way.findIndex(t => h.includes(t.k) || !h.push(t.k));
+  return way.slice(0, i + 1);
 }
 // Laberinto de n x n sin vueltas: de una casilla a otra solo hay un camino. open: salidas de cada casilla
 // (1 arriba, 2 derecha, 4 abajo, 8 izquierda). Se sale de la 0 y la meta es la más lejana.
@@ -1850,6 +1874,41 @@ function refresh() {
   $('left').innerHTML = `${n === 1 ? '1 pareja' : n + ' parejas'} · <b>${num(S.game.pts || 0)}</b>`;
   drawAids();
   $('mix').classList.remove('aviso');
+  light();
+}
+// La pista es una jugada entera y sigue encendida hasta hacer la pareja. g.plan: las fichas que faltan por tocar, en orden
+const sorted = p => p.length > 2 || p.some(t => stateOf(t, live()) !== 'libre'); // ¿importa el orden?
+function planned() {
+  const g = S.game, p = Array.isArray(g.plan) ? g.plan.map(id => g.tiles[id]) : [];
+  if (p.length && p.every(t => t && !t.g && els.has(t.id)) && stateOf(p[0], live()) === 'libre') return p;
+  g.plan = null;
+  return null;
+}
+function light() {
+  document.querySelectorAll('.t.hint,.t.luego').forEach(e => e.classList.remove('hint', 'luego'));
+  document.querySelectorAll('#board .orden').forEach(e => e.remove());
+  const p = planned(), l = live();
+  if (!p) return;
+  const nums = S.game.steps > p.length ? S.game.nums : (S.game.nums = sorted(p)), mate = hold().find(t => t.k === p[0].k);
+  p.forEach((t, i) => {
+    const e = els.get(t.id);
+    e.classList.add(i && nums ? 'luego' : 'hint');
+    if (!nums) return;
+    // El número, en un cuarto de la ficha que no tape otra
+    const [x, y] = [[1.5, .5], [.5, .5], [1.5, 1.5], [.5, 1.5]].find(([x, y]) => !l.some(o => o.z > t.z && Math.abs(o.x + 1 - t.x - x) < 1 && Math.abs(o.y + 1 - t.y - y) < 1)) || [1.5, .5];
+    const b = document.createElement('b');
+    b.className = 'orden'; b.textContent = S.game.steps - p.length + i + 1; b.style.left = x * 50 + '%'; b.style.top = y * 50 + '%'; e.append(b);
+  });
+  if (mate) held.get(mate.id)?.classList.add('hint');
+}
+function tell() { // qué hacer con lo que está encendido
+  const p = planned(), name = p && MOTIFS[p[p.length - 1].k][0];
+  if (!p) return '';
+  if (p.length === 1) return S.game.steps > 1 ? `Ahora la que brilla, que hace pareja: ${name}.` : `Hace pareja con la de arriba: ${name}.`;
+  if (!S.game.nums) return `Toca estas dos, que son pareja: ${name}.`;
+  if (p.length > 2) return 'Toca por orden: ' + p.map((t, i) => (i ? i === p.length - 1 ? ' y ' : ', ' : '') + (S.game.steps - p.length + i + 1)).join('') + '. Al final sale pareja.';
+  if (S.game.steps > 2) return `Ahora la ${S.game.steps - 1} y luego la ${S.game.steps}, que hace pareja: ${name}.`;
+  return `Toca la ${S.game.steps - 1} y queda libre la ${S.game.steps}, que hace pareja${p[0].k === p[1].k ? '' : ' con la de arriba'}: ${name}.`;
 }
 // En modo difícil cada tablero trae ayudas contadas; en fácil, aids es null y no hay límite
 const has = k => !S.game.aids || S.game.aids[k] > 0;
@@ -1876,6 +1935,10 @@ function tap(t) {
   }
   if (st === 'encajada') return no(any(NOPE.encajada));
   remember();
+  // Si toca lo que decía la pista, sigue encendido lo que falte; si toca otra, se apaga
+  const p = planned();
+  g.plan = p && (p[0] === t || p.includes(t) && !g.nums) ? p.filter(o => o !== t).map(o => o.id) : null;
+  held.forEach(h => h.classList.remove('hint'));
   const from = e.getBoundingClientRect(), mate = hold().find(x => x.k === t.k);
   let news = '';
   e.classList.remove('hint'); e.classList.add('ida'); setTimeout(() => e.remove(), 300); els.delete(t.id); // no se borra con el dedo aún encima
@@ -1905,6 +1968,7 @@ function tap(t) {
   refresh(); save();
   const n = g.tray.length, pl = pairsLeft();
   say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, chiquilla! Quedan ${pl}.` : (g.tiles.length / 2 - pl) % 7 ? '' : praise()) : n === CAP ? '¡Ay, chiquilla! Cuatro distintas.' : n === CAP - 1 ? noWay(live(), kinds()) ? 'Cuidaíto: no hay pareja a la vista. Baraja o deshaz.' : 'Cuidaíto: si la siguiente no hace pareja, pierdes.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
+  if (planned()) say(tell());
   guide();
   if (n === CAP - 1 && noWay(live(), kinds())) {
     if (has('mix')) $('mix').classList.add('aviso');
@@ -1943,12 +2007,11 @@ function surprise(g) {
   else if (a && r < .24) { a.undo++; what = 'un deshacer'; }
   else if (a && r < .28) { a.mix++; what = 'un barajar'; }
   else { const p = any([50, 50, 50, 100, 100, 250]); g.pts += p; what = p + ' puntos de arte'; }
-  ole('¡Regalito!'); say(`Te llevas ${what}. ¡Ole!`); Sound.play('gift'); buzz([15, 30, 15, 30, 40]);
+  // Si hay una pista encendida, el regalo no la calla
+  ole('¡Regalito!'); say(`Te llevas ${what}. ¡Ole! ` + tell()); Sound.play('gift'); buzz([15, 30, 15, 30, 40]);
   const b = $('bote').getBoundingClientRect();
   shards(b.left + b.width / 2, b.top, 34, ['#ffcb3d', '#ffe79a', '#fff', '#d42a41']);
-  const lit = [...document.querySelectorAll('.t.hint:not(.ida)')]; // el regalo no apaga una pista ya pedida
   refresh(); drawTray(); save();
-  lit.forEach(e => e.classList.add('hint'));
 }
 
 /* ---------- Bandeja ---------- */
@@ -2177,7 +2240,7 @@ function deck(easy) {
   remember();
   hold().forEach(t => { t.g = 0; }); g.tray = [];
   reshuffle(live(), Math.random, g.W, !!g.aids && !easy);
-  g.run = 0; show('game', true); Sound.play('mix');
+  g.run = 0; g.plan = null; show('game', true); Sound.play('mix');
 }
 
 /* ---------- Ayudas ---------- */
@@ -2207,21 +2270,21 @@ const acts = {
     const prev = g.undo.pop();
     g.tiles.forEach((t, i) => { [t.x, t.y, t.z, t.k, t.g, t.s] = prev[0][i]; });
     g.tray = prev[1]; g.pts = prev[2] ?? g.pts;
-    g.run = 0; show('game'); Sound.play('pick'); save();
+    g.run = 0; g.plan = null; show('game'); Sound.play('pick'); save();
   },
   hint: () => {
     if (!S.game) return;
-    if (document.querySelector('.t.hint:not(.ida)')) return;
+    if (planned()) { light(); say(tell()); return Sound.play('hint'); } // la que ya está encendida no se cobra otra vez
     if (isLost(kinds())) return stuck();
     if (!has('hint')) return ask('hint');
-    const ks = kinds(), before = bestMove(live(), ks);
+    const before = bestMove(live(), kinds());
     spend('hint');
     // Si por este camino ya no se puede ganar, la pista no engaña: recoloca la mesa y enseña por dónde empezar
     if (!before) deck();
     const p = before || bestMove(live(), kinds());
-    if (!p) return save(); S.game.run = 0; refresh(); save();
-    p.forEach(t => els.get(t.id).classList.add('hint'));
-    Sound.play('hint'); say((before ? '' : 'Por ahí no había salida y te he recolocao la mesa. ') + (p[1] ? 'Prueba con estas dos: ' : ks.includes(p[0].k) ? 'Hace pareja con la de arriba: ' : 'Sube esta a la bandeja: ') + MOTIFS[p[0].k][0] + '.');
+    if (!p) return save();
+    S.game.run = 0; S.game.plan = p.map(t => t.id); S.game.steps = p.length; refresh(); save();
+    Sound.play('hint'); say((before ? '' : 'Por ahí no había salida y te he recolocao la mesa. ') + tell());
   },
   mix: () => {
     if (!S.game) return;
@@ -2400,7 +2463,7 @@ function rescue() {
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
 let falls = 0, fault = '';
-const VERSION = 'b770af9a', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+const VERSION = '2cd39dbd', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
 function recover(why) {
   fault = String(why).slice(0, 90);
   if (++falls > 5) return;
