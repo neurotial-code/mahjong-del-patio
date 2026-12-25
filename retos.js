@@ -18,10 +18,10 @@ const FAVORS = [
   ['Píllale a Ylay unos churros con chocolate.', 'Pillaos', 'Unos churros'],
 ];
 const VERDICTS = ['Ylay dice que vale.', 'Aprobao por el tribunal de los besos.', 'Se acepta. Y con nota.', 'Venga, vale, pero se te ha escapao la risa.', 'El gato lo ha visto to. Correcto.', '¡Ole ahí! Colaaa.'];
-const CHEERS = ['Ylay te manda un beso, miarma.', 'Ylay te aplaude desde aquí: ¡ole, ole y ole!', 'Ylay ya sabía que podías. No ni na.', 'Esto se celebra con un abrazo a Ylay.', 'Ylay presume de ti por to el barrio.', 'Qué arte más grande, por Dió.', 'Eres un bastinazo, que lo sepas.', 'Tela marinera cómo juegas.'];
+const CHEERS = ['Ylay te manda un beso, miarma.', 'Ylay te aplaude desde aquí: ¡ole, ole y ole!', 'Ylay ya sabía que podías. No ni na.', 'Esto se celebra con un abrazo a Ylay.', 'Ylay presume de ti por to el barrio.', 'Qué arte más grande tienes.', 'Eres un bastinazo, que lo sepas.', 'Tela marinera cómo juegas.'];
 const MEOWS = ['Miau, miarma.', 'Prrrr… qué gustito.', 'Ylay te quiere una jartá.', '¿Le has dao hoy un beso a Ylay?', 'Yo he ayudao a Ylay con las fichas. Un poquito.', 'Una partidita más y a dormir. O dos.', 'Ofú, qué caló hace aquí.', 'Estoy guarnío de no hacer na.', 'Illo, ¿hay pescaíto?', '¿Eso que huele es un puchero?', 'Aquí se está de categoría.'];
 // Gritos por racha de parejas seguidas, cada vez más grandes
-const OLES = { 4: ['¡Ole!', '¡Arsa!', '¡Ea!'], 8: ['¡Qué arte!', '¡Ole tú!', '¡Qué perita!'], 13: ['¡Bastinazo!', '¡Vaya pechá!', '¡No ni na!'], 20: ['¡Imparable!', '¡Ozú, qué fiera!'] };
+const OLES = { 4: ['¡Ole!', '¡Arsa!', '¡Ea!'], 8: ['¡Qué arte!', '¡Ole tú!', '¡Qué perita!'], 13: ['¡Bastinazo!', '¡Vaya pechá!', '¡No ni na!'], 20: ['¡Imparable!', '¡Qué fiera!'] };
 const NOPE = {
   tapada: ['Ofú, esa tiene otra encima.', 'Quieto parao, que está tapá.', 'Esa no, miarma: tiene otra encima.'],
   encajada: ['Esa está encajá por los dos laos.', 'No sale: tiene vecinas a los dos laos.'],

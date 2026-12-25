@@ -249,7 +249,7 @@ function tap(t) {
   if (!live().length) return win();
   refresh(); save();
   const n = g.tray.length, pl = pairsLeft();
-  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, miarma! Quedan ${pl}.` : '') : n === CAP ? 'Está hasta arriba: toca una igual.' : n === CAP - 1 ? 'Ojú, que queda un hueco na más.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
+  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, miarma! Quedan ${pl}.` : '') : n === CAP ? 'Está hasta arriba: toca una igual.' : n === CAP - 1 ? 'Cuidaíto, que queda un hueco na más.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
   guide();
   if (isStuck(live(), kinds())) setTimeout(() => { if (S.game === g && isStuck(live(), kinds())) stuck(); }, 650);
 }
