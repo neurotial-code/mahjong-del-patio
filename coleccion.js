@@ -35,10 +35,8 @@ const SETS = (() => {
   return [
     ['Caballitos de mar', M, 'Ya tienes la playa entera.'],
     ['Cosas de China', C, 'Has dao la vuelta al mundo sin levantarte del sofá.'],
-    ['Caracteres', K.slice(0, 9), 'Ya sabes contar en chino. No ni na.'],
-    ['Bambúes', K.slice(9, 18), 'El panda está que no cabe en sí.'],
-    ['Círculos', K.slice(18, 27), 'Redondo, te ha quedao redondo.'],
-    ['Vientos y dragones', K.slice(27), 'Ni el levante de Tarifa puede contigo.'],
+    ['Bambúes', K.slice(0, 9), 'El panda está que no cabe en sí.'],
+    ['Círculos', K.slice(9), 'Redondo, te ha quedao redondo.'],
     ['Cosas del patio', PATIO, 'El patio más bonito de toa Andalucía.', 'Salen al poner «Fichas del patio» en Ajustes.'],
   ];
 })();

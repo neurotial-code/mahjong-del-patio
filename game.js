@@ -36,6 +36,17 @@ function adopt(d) {
     S.game.tiles.forEach(t => { t.k = to[t.k]; });
     S.game.undo.forEach(u => u[0].forEach(t => { t[3] = to[t[3]]; }));
   }
+  [S.game, S.park.level, S.park.hoy].forEach(plain);
+}
+// Partidas de cuando había fichas de letras chinas: cada una pasa a ser otra que no esté ya en la mesa
+function plain(g) {
+  if (!g) return;
+  const inUse = [...PATIO, ...GROUPS.flat()], here = new Set(g.tiles.map(t => t.k)), to = new Map();
+  const spare = mixKinds(GROUPS, rng(g.seed)).filter(k => !here.has(k));
+  here.forEach(k => { if (!inUse.includes(k)) to.set(k, spare.length ? spare.shift() : GROUPS[0][to.size % 18]); });
+  if (!to.size) return;
+  g.tiles.forEach(t => { t.k = to.get(t.k) ?? t.k; });
+  (g.undo || []).forEach(u => u[0].forEach(t => { t[3] = to.get(t[3]) ?? t[3]; }));
 }
 
 /* ---------- Partidas ---------- */
@@ -516,11 +527,11 @@ $('scene').innerHTML = SCENE; $('kiss').innerHTML = KISS; $('cor').innerHTML = h
 $('pared').insertAdjacentHTML('afterbegin', `${VINE}<div class="farol">${lantern}</div><div class="farol f2">${lantern}</div>${WINDOW}${DOOR}`);
 const [K1, K2, K3] = GROUPS;
 const demo = (id, list) => { $(id).innerHTML = list.map(([k, x, y, c]) => `<span class="t ${c}" style="left:${x}px;top:${y}px"><i>${motif(k)}</i></span>`).join(''); };
-demo('d1', [[K1[31], 14, 20, ''], [K1[31], 74, 20, '']]);
-demo('d3', [[K1[20], 6, 32, ''], [K3[0], 37, 32, ''], [K1[2], 68, 32, '']]);
+demo('d1', [[K2[1], 14, 20, ''], [K2[1], 74, 20, '']]);
+demo('d3', [[K1[11], 6, 32, ''], [K3[0], 37, 32, ''], [K2[4], 68, 32, '']]);
 $('d3').insertAdjacentHTML('beforeend', '<span class="hueco" style="position:absolute;left:99px;top:32px"></span>');
 $('d2').classList.add('dim');
-demo('d2', [[K2[0], 1, 26, ''], [K1[13], 45, 26, 'no'], [K2[1], 89, 26, '']]);
+demo('d2', [[K2[0], 1, 26, ''], [K1[4], 45, 26, 'no'], [K2[3], 89, 26, '']]);
 const ro = new ResizeObserver(layout); ro.observe($('wrap'));
 
 function start(d) {

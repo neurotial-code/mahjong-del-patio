@@ -1,5 +1,5 @@
 // Fichas clásicas de mahjong (34), motivos chinos (18) y caballitos de mar (6), dibujados para este juego.
-// Se añaden detrás de los 36 dibujos del patio para no cambiar los números ya guardados.
+// En juego: bambúes y círculos (18), motivos chinos y caballitos. Se añaden detrás de los 36 dibujos del patio para no cambiar los números ya guardados.
 const PATIO = MOTIFS.map((_, i) => i);
 const GROUPS = (() => {
   const AZ = '#1c4a9c', VE = '#1f7a43', RO = '#c8202f', HU = '#fdfdf8', OR = '#e0a21a', NE = '#24242e';
@@ -58,7 +58,7 @@ const GROUPS = (() => {
     ['fideos', `<path d="M38 26L52 0M45 26L60 5" stroke="#8a4b2a" stroke-width="3" stroke-linecap="round"/><path d="M8 28q2-13 11-11 6-8 13 0 9-5 12 3 8 0 8 9z" fill="#ffd97a"/><path d="M12 27q3-9 9-5t9 1 9-1 9 5" stroke="#dc9f22" stroke-width="2.400" fill="none"/><circle cx="20" cy="22" r="5" fill="#fff"/><circle cx="20" cy="22" r="2.600" fill="${C.na}"/><path d="M2 27h56q0 20-16 26v5H18v-5Q2 47 2 27z" fill="${RO}"/><path d="M5 34h50" stroke="#ffd34d" stroke-width="3"/><path d="M14 44l5-5 5 5 6-5 6 5 5-5 5 5" stroke="#ffd34d" stroke-width="2.400" fill="none"/>`],
     ['grulla', `<circle cx="30" cy="30" r="29" fill="#4d9bd0"/><path d="M29 40v17M36 40v17M29 57h-5M36 57h-5" stroke="${NE}" stroke-width="2.400" stroke-linecap="round"/><path d="M40 26q15 3 16 19-6 1-10-2-1 3-5 3-6-8-1-20z" fill="${NE}"/><path d="M19 31q-7-7-1-14 4-4 2-7" stroke="#fff" stroke-width="5.500" stroke-linecap="round" fill="none"/><path d="M16 28q8-6 18-6 12 0 15 8-4 13-18 13-13 0-15-15z" fill="#fff"/><path d="M26 29q9 8 20 4M29 26q9 5 17 2" stroke="#b9cbe0" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="20" cy="10" r="5" fill="#fff"/><path d="M16 8q4-6 9-1z" fill="${RO}" stroke="${RO}" stroke-width="1.500"/><path d="M16 9L4 13l12 1z" fill="${OR}"/><circle cx="19" cy="10.500" r="1.200" fill="${NE}"/>`],
     ['ciruelo en flor', `<path d="M4 58Q18 44 26 34T54 4M24 37Q12 32 8 20M38 20q10 2 16 12" stroke="#6b3a1f" stroke-width="4.500" stroke-linecap="round" fill="none"/>${flower(42, 16, 6.5, '#ef6fa3')}${flower(12, 22, 6.5, '#ef6fa3')}${flower(30, 38, 7.5, '#f0578f')}${flower(51, 36, 5.5, '#ef6fa3')}<circle cx="16" cy="44" r="3" fill="#ef6fa3"/><circle cx="54" cy="4" r="3.500" fill="#ef6fa3"/>`],
-    ['sobre rojo', `<rect x="9" y="1" width="42" height="58" rx="4" fill="${RO}"/><path d="M9 5q0-4 4-4h34q4 0 4 4v7Q30 28 9 12z" fill="#a3121f"/><circle cx="30" cy="36" r="14.500" fill="#ffd34d"/>${han('福', 44.5, 23, RO)}<circle cx="30" cy="16" r="3.500" fill="#ffd34d"/>`],
+    ['sobre rojo', `<rect x="9" y="1" width="42" height="58" rx="4" fill="${RO}"/><path d="M9 5q0-4 4-4h34q4 0 4 4v7Q30 28 9 12z" fill="#a3121f"/><circle cx="30" cy="36" r="14.500" fill="#ffd34d"/>${flower(30, 36, 5.5, RO)}<circle cx="30" cy="16" r="3.500" fill="#ffd34d"/>`],
     ['yin y yang', `<circle cx="30" cy="30" r="28" fill="${NE}"/><path d="M30 4a26 26 0 0 1 0 52 13 13 0 0 1 0-26 13 13 0 0 0 0-26z" fill="#fff"/><circle cx="30" cy="17" r="4.500" fill="#fff"/><circle cx="30" cy="43" r="4.500" fill="${NE}"/>`],
     ['melocotón', `<path d="M30 54Q4 50 5 28 8 10 26 12q8 0 10-8 3 8 11 11 10 5 8 17-3 18-25 22z" fill="#f7a08c"/><path d="M36 4q-9 14-5 28 1 12-1 22 22-4 25-22 1-12-8-17Q39 12 36 4z" fill="#ee6f7d"/><path d="M12 28q1-8 8-9" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".7" fill="none"/><path d="M30 55Q14 60 3 48q15-5 27 7zM30 55q14 6 27-5-14-6-27 5z" fill="${VE}"/>`],
     ['calabaza', `<path d="M30 8Q28 2 36 1" stroke="${VE}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M30 7q11 0 11 10 0 6-4 9 15 5 15 18 0 15-22 15T8 44q0-13 15-18-4-3-4-9Q19 7 30 7z" fill="#e9a52c"/><path d="M36 8q5 3 5 9 0 6-4 9 15 5 15 18 0 14-19 15 12-10 9-21-2-8-9-11 7-8 3-19z" fill="#c67f14"/><path d="M20 26h20" stroke="${RO}" stroke-width="5" stroke-linecap="round"/><path d="M38 28l9 9M38 28l3 13" stroke="${RO}" stroke-width="3.500" stroke-linecap="round"/><path d="M15 42q1-7 7-9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".65" fill="none"/>`],
@@ -79,5 +79,7 @@ const GROUPS = (() => {
   const a = MOTIFS.length, all = [classic, china, sea];
   MOTIFS.push(...all.flat());
   let at = a;
-  return all.map(l => l.map(() => at++)); // siempre al final: las partidas guardadas usan estos números
+  const [k, c, m] = all.map(l => l.map(() => at++)); // siempre al final: las partidas guardadas usan estos números
+  // Las de letras chinas (caracteres, vientos y dragones) ya no se reparten; conservan su número y nada más
+  return [k.slice(9, 27), c, m];
 })();
