@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), KEY = 'mahjong-del-patio', SLOTS = 18;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap = s => s[0].toUpperCase() + s.slice(1);
-let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false }, game: null, park: {} };
+let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, pts: 0, best: {}, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false }, game: null, park: {} };
 let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
 
 $('defs').innerHTML = MOTIFS.map((m, i) => `<symbol id="m${i}" viewBox="0 0 60 ${m[2] || 60}" overflow="visible">${m[1]}</symbol>`).join('');
@@ -23,6 +23,8 @@ function adopt(d) {
   S = { ...S, ...d, opt: { ...S.opt, ...d.opt } };
   S.level = Math.min(S.level, LEVELS + 1);
   S.debts = (Array.isArray(S.debts) ? S.debts : []).filter(i => FAVORS[i]);
+  S.pts = d.pts > 0 ? Math.floor(d.pts) : 0; S.best = {};
+  for (const n in d.best || {}) if ([1, 2, 3].includes(d.best[n])) S.best[n] = d.best[n];
   S.album = {}; S.revs = d.revs > 0 ? Math.floor(d.revs) : 0;
   for (const k in d.album || {}) if (MOTIFS[k] && d.album[k] > 0) S.album[k] = Math.min(9999, +d.album[k]);
   if (!Array.isArray(d.done)) S.done = Array.from({ length: S.level - 1 }, (_, i) => i + 1); // de antes de los 500 niveles
@@ -36,7 +38,7 @@ function adopt(d) {
     S.game.tiles.forEach(t => { t.k = to[t.k]; });
     S.game.undo.forEach(u => u[0].forEach(t => { t[3] = to[t[3]]; }));
   }
-  [S.game, S.park.level, S.park.hoy].forEach(plain);
+  [S.game, S.park.level, S.park.hoy].forEach(g => { plain(g); refit(g); });
 }
 // Partidas de cuando había fichas de letras chinas: cada una pasa a ser otra que no esté ya en la mesa
 function plain(g) {
@@ -47,6 +49,18 @@ function plain(g) {
   if (!to.size) return;
   g.tiles.forEach(t => { t.k = to.get(t.k) ?? t.k; });
   (g.undo || []).forEach(u => u[0].forEach(t => { t[3] = to.get(t[3]) ?? t[3]; }));
+}
+
+// Partidas de cuando los tableros eran más anchos: lo que queda pasa al tablero nuevo del mismo nivel, con las fichas grandes
+function refit(g) {
+  if (!g || g.W <= 2 * COLS && g.H <= 2 * ROWS_MAX) return;
+  g.tray.forEach(id => { g.tiles[id].g = 0; }); g.tray = []; g.undo = [];
+  const spots = slots(g.b, false).sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x), rest = g.tiles.filter(t => !t.g).sort((a, b) => a.k - b.k);
+  while (rest.length > spots.length) rest.splice(-2).forEach(t => { t.g = 1; }); // por parejas
+  rest.forEach((t, i) => Object.assign(t, spots[i])); // de abajo arriba: ninguna queda en el aire
+  const max = k => Math.max(...rest.map(t => t[k]));
+  g.W = max('x') + 2; reshuffle(rest, Math.random, g.W);
+  g.W = max('x') + 2; g.H = max('y') + 2; g.Z = max('z');
 }
 
 /* ---------- Partidas ---------- */
@@ -60,7 +74,7 @@ const pairsLeft = () => (live().length + S.game.tray.length) / 2;
 function begin(mode, b, mir, seed, level) {
   const hard = S.opt.hard, tiles = newTiles(b, mir, seed, level, S.opt.patio ? [PATIO, GROUPS[2]] : GROUPS, hard).map(t => ({ ...t, g: 0 }));
   const max = k => Math.max(...tiles.map(t => t[k]));
-  S.game = { mode, b, mir, seed, level, tiles, W: max('x') + 2, H: max('y') + 2, Z: max('z'), tray: [], undo: [], run: 0, aids: hard ? { hint: 3, mix: 2, undo: 5 } : null };
+  S.game = { mode, b, mir, seed, level, tiles, W: max('x') + 2, H: max('y') + 2, Z: max('z'), tray: [], undo: [], run: 0, pts: 0, jar: 0, used: 0, aids: hard ? { hint: 3, mix: 2, undo: 5 } : null };
   save(); show('game', true);
 }
 // El nivel y el tablero de hoy se guardan por separado: empezar uno no borra el otro a medias
@@ -101,7 +115,7 @@ function drawHome() {
   $('miau').hidden = true;
   $('debt').hidden = !S.debts.length;
   $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosita a Ylay' : `Le debes ${S.debts.length} cositas a Ylay`;
-  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas`;
+  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas` + (S.pts ? ` · ${num(S.pts)} de arte` : '');
   const g = S.game;
   $('play').innerHTML = g ? `¡Sigue, miarma!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Arsa, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
   $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganao' : 'Uno nuevo ca día'}</small>`;
@@ -119,7 +133,7 @@ function drawLevels(p) {
   const first = page * PAGE + 1, done = new Set(S.done);
   $('range').textContent = `Niveles ${first} a ${first + PAGE - 1}`;
   $('hops').innerHTML = [0, 100, 200, 300, 400].map(n => `<button data-act="jump" data-p="${n / PAGE}" aria-pressed="${Math.floor((first - 1) / 100) * 100 === n}">${n + 1}</button>`).join('');
-  $('lista').innerHTML = Array.from({ length: PAGE }, (_, i) => first + i).map(n => `<button data-act="level" data-n="${n}" class="${n === S.level ? 'ahora' : ''}">${mini(n - 1)}<span>Nivel ${n}<small>${done.has(n) ? 'Superao' : n === S.level ? 'Te toca este' : slots(n - 1).length + ' fichas'}</small></span></button>`).join('');
+  $('lista').innerHTML = Array.from({ length: PAGE }, (_, i) => first + i).map(n => `<button data-act="level" data-n="${n}" class="${n === S.level ? 'ahora' : ''}">${mini(n - 1)}<span>Nivel ${n}<small>${done.has(n) ? S.best[n] ? flowers(S.best[n]) : 'Superao' : n === S.level ? 'Te toca este' : slots(n - 1).length + ' fichas'}</small></span></button>`).join('');
   $('prev').disabled = !page; $('more').disabled = page === LEVELS / PAGE - 1;
   $('boards').scrollTop = 0;
 }
@@ -158,7 +172,7 @@ function guide() {
 function layout() {
   const g = S.game, box = $('wrap');
   if (!g || $('game').hidden) return;
-  const cw = box.clientWidth, ch = box.clientHeight, cols = g.W / 2, rows = g.H / 2, D = .13, wide = Math.min(96, cw / cols);
+  const cw = box.clientWidth, ch = box.clientHeight, cols = g.W / 2, rows = g.H / 2, D = .13, wide = Math.min(120, cw / cols);
   // si falta altura, la ficha se achata un poco para poder ser más ancha
   const R = Math.max(1.12, Math.min(1.28, (ch / wide - (g.Z + 1.5) * D) / rows));
   const w = Math.min(wide, ch / (rows * R + (g.Z + 1.5) * D)), h = w * R, d = w * D;
@@ -178,13 +192,13 @@ function refresh() {
     e.setAttribute('aria-label', `${cap(MOTIFS[t.k][0])}, ${st}`);
   });
   const n = pairsLeft();
-  $('left').textContent = n === 1 ? 'Queda 1 pareja' : `Quedan ${n} parejas`;
+  $('left').innerHTML = `${n === 1 ? '1 pareja' : n + ' parejas'} · <b>${num(S.game.pts || 0)}</b>`;
   drawAids();
   $('mix').classList.remove('aviso');
 }
 // En modo difícil cada tablero trae ayudas contadas; en fácil, aids es null y no hay límite
 const has = k => !S.game.aids || S.game.aids[k] > 0;
-const spend = k => { if (S.game.aids) S.game.aids[k]--; };
+const spend = k => { S.game.used = (S.game.used || 0) + 1; if (S.game.aids) S.game.aids[k]--; };
 function drawAids() {
   const g = S.game;
   for (const k of ['undo', 'hint', 'mix']) {
@@ -213,28 +227,65 @@ function tap(t) {
   if (mate) {
     g.tray = g.tray.filter(id => id !== mate.id);
     t.g = mate.g = 1; g.run++;
-    Sound.play('match', g.run - 1);
-    clash(held.get(mate.id), t.k, from);
-    held.delete(mate.id);
-    if (S.opt.sfx && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(18); } catch {}
+    const run = g.run, by = Math.min(5, 1 + Math.floor(run / 3)), gain = 10 * by; // cada tres parejas seguidas valen más
+    g.pts = (g.pts || 0) + gain; g.jar = (g.jar || 0) + 1;
     news = stick(t.k);
-    if (news[1]) ole('¡Colección!'); else if (OLES[g.run]) ole(any(OLES[g.run]));
+    const big = news[1] ? '¡Colección!' : OLES[run] && any(OLES[run]), full = g.jar >= JAR;
+    if (full) g.jar = 0;
+    Sound.play('pick', 3);
+    clash(held.get(mate.id), t.k, from, (x, y) => { // en el momento del golpe
+      Sound.play('match', run - 1); buzz(big ? [20, 40, 30] : 18); jolt(big ? 7 : 3);
+      floater(x, y, '+' + gain, by > 1 ? 'x' + by : '');
+      if (big) { ole(big); Sound.play('ole', Math.floor(run / 6)); fireworks(3); } else if (news[0]) Sound.play('sticker');
+      if (full && S.game === g) setTimeout(() => surprise(g), big ? 950 : 380);
+    });
+    held.delete(mate.id);
   } else {
     g.tray.push(t.id); t.g = 2;
-    Sound.play('pick');
+    Sound.play('pick', g.tray.length - 1); buzz(7);
   }
   drawTray();
   if (!mate) fly(held.get(t.id), from);
   if (!live().length) return win();
   refresh(); save();
-  const n = g.tray.length;
-  say(mate ? news[0] || '' : n === CAP ? 'Está hasta arriba: toca una igual.' : n === CAP - 1 ? 'Ojú, que queda un hueco na más.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
+  const n = g.tray.length, pl = pairsLeft();
+  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, miarma! Quedan ${pl}.` : '') : n === CAP ? 'Está hasta arriba: toca una igual.' : n === CAP - 1 ? 'Ojú, que queda un hueco na más.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
   guide();
   if (isStuck(live(), kinds())) setTimeout(() => { if (S.game === g && isStuck(live(), kinds())) stuck(); }, 650);
 }
 const shake = e => { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); };
-const snap = () => [S.game.tiles.map(t => [t.x, t.y, t.z, t.k, t.g, t.s]), S.game.tray.slice()];
+const snap = () => [S.game.tiles.map(t => [t.x, t.y, t.z, t.k, t.g, t.s]), S.game.tray.slice(), S.game.pts || 0];
 function remember() { S.game.undo.push(snap()); if (S.game.undo.length > 30) S.game.undo.shift(); }
+
+/* ---------- Alegrías: puntos, golpes y regalos ---------- */
+const JAR = 6; // parejas que llenan el bote de la bandeja
+const num = n => n.toLocaleString('es-ES');
+const flowers = n => `<span class="flores" role="img" aria-label="${n} de 3 claveles">${[1, 2, 3].map(i => `<svg viewBox="0 0 60 60" class="${i <= n ? '' : 'no'}"><use href="#m7"/></svg>`).join('')}</span>`;
+const buzz = p => { if (S.opt.sfx && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch {} };
+const jolt = d => { if (!calm) $('wrap').animate([{ transform: 'none' }, { transform: `translate(${-d / 2}px,${d}px)` }, { transform: `translate(${d / 2}px,${-d / 2}px)` }, { transform: 'none' }], { duration: 170 }); };
+function floater(x, y, text, extra) {
+  const p = document.createElement('p'), top = $('game').getBoundingClientRect();
+  p.className = 'suma'; p.setAttribute('aria-hidden', 'true'); p.innerHTML = text + (extra ? `<small>${extra}</small>` : '');
+  p.style.left = x - top.left + 'px'; p.style.top = y - top.top + 'px';
+  $('game').append(p); setTimeout(() => p.remove(), 950);
+}
+function fireworks(n) {
+  for (let i = 0; i < n; i++) setTimeout(() => shards(innerWidth * (.15 + Math.random() * .7), innerHeight * (.25 + Math.random() * .3), 24, ['#ffcb3d', '#fff', '#ef6fa3', '#35c6ee', '#5fdc6a']), i * 150);
+}
+// Bote lleno: regalito al azar. En modo fácil las ayudas no se acaban, así que siempre son puntos
+function surprise(g) {
+  if (S.game !== g || $('game').hidden || !live().length) return;
+  const r = Math.random(), a = g.aids;
+  let what;
+  if (a && r < .2) { a.hint++; what = 'una pista'; }
+  else if (a && r < .32) { a.undo++; what = 'un deshacer'; }
+  else if (a && r < .4) { a.mix++; what = 'un barajar'; }
+  else { const p = any([50, 50, 50, 100, 100, 250]); g.pts += p; what = p + ' puntos de arte'; }
+  ole('¡Regalito!'); say(`Te llevas ${what}. ¡Ole!`); Sound.play('gift'); buzz([15, 30, 15, 30, 40]);
+  const b = $('bote').getBoundingClientRect();
+  shards(b.left + b.width / 2, b.top, 34, ['#ffcb3d', '#ffe79a', '#fff', '#d42a41']);
+  refresh(); drawTray(); save();
+}
 
 /* ---------- Bandeja ---------- */
 function plate(k) {
@@ -249,6 +300,7 @@ function drawTray() {
     const s = held.get(t.id).style;
     s.left = holes[i].offsetLeft + 'px'; s.top = holes[i].offsetTop + 'px';
   });
+  $('bote').style.setProperty('--n', (S.game.jar || 0) / JAR);
   $('tray').classList.toggle('llena', list.length >= CAP);
   $('tray').setAttribute('aria-label', `Bandeja, ${list.length} de ${CAP}: ${list.map(t => MOTIFS[t.k][0]).join(', ') || 'vacía'}`);
 }
@@ -268,6 +320,8 @@ function stuck() {
 function win() {
   const g = S.game;
   let prize = 0;
+  const stars = !g.used ? 3 : g.used <= 3 ? 2 : 1, total = (g.pts || 0) + stars * 50, record = g.mode === 'level' && stars > (S.best[g.level] || 0);
+  S.pts += total; if (record) S.best[g.level] = stars;
   S.game = null; S.wins++; freshPot = true;
   if (g.mode === 'level') {
     if (!S.done.includes(g.level)) { S.done.push(g.level); if (S.done.length % PRIZE === 0) prize = prizes(); }
@@ -286,13 +340,27 @@ function win() {
   $('wintext').textContent = `Has ganao ${PLANTS[(S.wins - 1) % PLANTS.length][0]}. ` + (shown === SLOTS ? '¡Has llenao el patio! Empiezas uno nuevo.' : `Llevas ${shown} de ${SLOTS} macetas.`);
   const left = PRIZE - S.done.length % PRIZE;
   $('wingap').textContent = g.mode !== 'level' || prizes() >= PRIZES.length ? '' : left === 1 ? '¡Al próximo nivel te cae algo del todo a 1\u00a0€!' : `Te faltan ${left} niveles pa la próxima tontería del todo a 1\u00a0€.`;
-  $('winnote').firstChild.textContent = any(CHEERS);
+  $('winbar').hidden = !$('wingap').textContent; $('winbar').style.setProperty('--n', (S.done.length % PRIZE) / PRIZE);
+  $('winnote').firstChild.textContent = stars === 3 ? '¡Sin una sola ayuda! ' + any(CHEERS) : any(CHEERS);
+  score = [stars, total];
   setTimeout(() => {
     if ($('game').hidden || S.game) return;
     Sound.play('win');
-    if (prize) showPrize(prize - 1, true); else $('win').showModal();
-    for (let i = 0; i < 5; i++) setTimeout(() => shards(innerWidth * (.15 + i * .175), innerHeight * .2, 26, ['#ef6fa3', '#d42a41', '#ffcb3d', '#fff']), i * 130);
+    if (prize) showPrize(prize - 1, true); else openWin();
+    for (let i = 0; i < 8; i++) setTimeout(() => shards(innerWidth * (.15 + i % 5 * .175), innerHeight * (.2 + (i > 4) * .15), 26, ['#ef6fa3', '#d42a41', '#ffcb3d', '#fff']), i * 130);
   }, 700);
+}
+
+// Claveles de uno en uno y los puntos subiendo
+let score = [1, 0];
+function openWin() {
+  const [stars, total] = score, box = $('claveles'), tag = $('winpts').firstChild;
+  box.innerHTML = flowers(0); tag.textContent = calm ? num(total) : '0';
+  $('win').showModal();
+  const open = () => $('win').open && !S.game;
+  [...box.querySelectorAll('svg')].slice(0, stars).forEach((e, i) => setTimeout(() => { if (!open()) return; e.classList.remove('no'); e.classList.add('sale'); Sound.play('star', i); buzz(15); }, 350 + i * 330));
+  if (calm) return;
+  for (let i = 1; i <= 16; i++) setTimeout(() => { if (!open()) return; tag.textContent = num(Math.round(total * i / 16)); Sound.play('tick', i); }, 400 + stars * 330 + i * 45);
 }
 
 /* ---------- Colecciones ---------- */
@@ -331,7 +399,7 @@ function drawThings() {
 /* ---------- Favores a Ylay ---------- */
 const ASK = { revive: 'Pa revivir…', hint: '¿Otra pista, miarma?', mix: '¿Otra vez a barajar?', undo: '¿Más deshacer?' };
 const GIFT = {
-  revive: () => { deck(); if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
+  revive: () => { S.game.used = (S.game.used || 0) + 2; deck(); if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
   hint: () => { S.game.aids.hint += 2; say('Ea, 2 pistas más pa ti.'); },
   mix: () => { S.game.aids.mix++; say('Ea, puedes barajar otra vez.'); },
   undo: () => { S.game.aids.undo += 3; say('Ea, puedes deshacer 3 veces más.'); },
@@ -430,7 +498,7 @@ const acts = {
     spend('undo');
     const prev = g.undo.pop();
     g.tiles.forEach((t, i) => { [t.x, t.y, t.z, t.k, t.g, t.s] = prev[0][i]; });
-    g.tray = prev[1];
+    g.tray = prev[1]; g.pts = prev[2] ?? g.pts;
     g.run = 0; show('game'); Sound.play('pick'); save();
   },
   hint: () => {
@@ -459,14 +527,14 @@ const acts = {
   nope: () => { $('reto').close(); if (S.game && isStuck(live(), kinds())) stuck(); },
   things: () => { drawThings(); $('colec').showModal(); $('colec').scrollTop = 0; },
   toy: e => showPrize(+e.dataset.i, false),
-  bag: () => { $('premio').close(); if (fresh) { fresh = false; if (!$('game').hidden) $('win').showModal(); } },
+  bag: () => { $('premio').close(); if (fresh) { fresh = false; if (!$('game').hidden) openWin(); } },
   debts: () => { drawDebts(); $('deudas').showModal(); },
   pay: e => { S.debts.splice(+e.dataset.i, 1); save(); Sound.play('hint'); drawHome(); drawDebts(); },
   cat: () => { const m = $('miau'), old = m.textContent; do m.textContent = any(MEOWS); while (m.textContent === old); m.hidden = false; Sound.play('pick'); clearTimeout(purr); purr = setTimeout(() => { m.hidden = true; }, 3800); },
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (b && !b.disabled) acts[b.dataset.act](b);
+  if (b && !b.disabled) { if (!['undo', 'hint', 'mix', 'steer', 'cat', 'pay'].includes(b.dataset.act)) Sound.play('tap'); acts[b.dataset.act](b); }
 });
 $('premio').addEventListener('cancel', e => { e.preventDefault(); acts.bag(); });
 $('mini').addEventListener('cancel', e => { e.preventDefault(); if (!$('mini').classList.contains('mira')) acts.leavemini(); });
@@ -481,7 +549,7 @@ function applyOpt() { Sound.on = S.opt.sfx; Sound.setMusic(S.opt.music); $('boar
 /* ---------- Efectos ---------- */
 const cv = $('fx'), cx = cv.getContext('2d');
 let bits = [], raf = 0, last = 0;
-function clash(a, k, from) {
+function clash(a, k, from, hit) {
   const b = plate(k), w = a.offsetWidth;
   b.style.left = a.offsetLeft + w * .45 + 'px'; b.style.top = a.style.top;
   a.style.zIndex = b.style.zIndex = 3;
@@ -491,6 +559,7 @@ function clash(a, k, from) {
     const r = a.getBoundingClientRect(), seen = a.isConnected;
     a.remove(); b.remove();
     if (seen && !calm) bits.push({ x: r.left + r.width * .75, y: r.top + r.height / 2, vx: 0, vy: 0, a: 0, w: 0, s: 0, t: 0, life: .38, c: '#fff3c4', o: 9 });
+    if (seen) hit(r.left + r.width * .75, r.top + r.height / 2);
     if (seen) shards(r.left + r.width * .75, r.top + r.height / 2, 30, ['#fff', '#fff', '#c4663c', '#7fb2ea', ...(MOTIFS[k][1].match(/#[0-9a-f]{6}/g) || []).slice(0, 4)]);
   }, calm ? 60 : 250);
 }

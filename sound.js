@@ -12,7 +12,10 @@ const Sound = (() => {
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return false;
       ctx = new A();
-      fx = ctx.createGain(); fx.gain.value = .5; fx.connect(ctx.destination);
+      fx = ctx.createGain(); fx.gain.value = .5;
+      const press = ctx.createDynamicsCompressor(); // muchos sonidos a la vez sin que chirríe
+      press.threshold.value = -14; press.ratio.value = 6; press.attack.value = .003; press.release.value = .18;
+      fx.connect(press).connect(ctx.destination);
       music = ctx.createGain(); music.gain.value = .2; music.connect(ctx.destination);
       const echo = ctx.createDelay(1), back = ctx.createGain(), wet = ctx.createGain();
       echo.delayTime.value = STEP * 1.5; back.gain.value = .3; wet.gain.value = .3;
@@ -68,6 +71,31 @@ const Sound = (() => {
     f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .8; g.gain.value = .5; s.buffer = b; s.connect(f).connect(g).connect(fx); s.start();
   }
 
+  // Campanilla: brillo de premio
+  function bell(m, when = 0, vol = .3, len = .9) {
+    const t = ctx.currentTime + when, f = hz(m);
+    [[1, 1, 1], [2.76, .35, .5], [5.4, .14, .25]].forEach(([k, a, l]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + .004); g.gain.exponentialRampToValueAtTime(.0005, t + len * l);
+      o.connect(g).connect(fx); o.start(t); o.stop(t + len * l + .02);
+    });
+  }
+  let hiss;
+  function noise(when, dur, vol, from, to = from, q = 1) {
+    if (!hiss) { hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = ctx.currentTime + when, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = hiss; n.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    n.connect(f).connect(g).connect(fx); n.start(t, Math.random() * .7); n.stop(t + dur);
+  }
+  const palma = (when, vol = .8) => { noise(when, .012, vol * .6, 1500, 1500, 1.4); noise(when + .011, .075, vol, 1350, 1100, 1.6); };
+  function thump(when = 0, vol = .8) {
+    const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(48, t + .16);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(fx); o.start(t); o.stop(t + .2);
+  }
+  const applause = (when, dur) => { for (let t = 0; t < dur; t += .035 + Math.random() * .05) palma(when + t, .1 + Math.random() * .22 * (1 - t / dur)); };
+
   // Un motivo son 8 tiempos: paseo por la escala que descansa en re o en la
   function motifLine(from, end) {
     let d = from;
@@ -109,13 +137,20 @@ const Sound = (() => {
     setMusic(v) { wantMusic = v; clearInterval(timer); if (v) timer = setInterval(tick, 120); },
     play(name, n = 0) {
       if (!this.on || !start()) return;
-      if (name === 'pick') knock(620, .5);
+      // pick: cuantas más fichas en la bandeja, más agudo. match: cada pareja de la racha sube un peldaño
+      if (name === 'pick') { knock(560 + 110 * n, .55); bell(note(9 + n), .01, .1, .3); }
+      if (name === 'tap') knock(900, .16, .04);
+      if (name === 'tick') knock(1500 + 30 * n, .14, .03);
+      if (name === 'star') { bell(note(10 + n * 2), 0, .4); bell(note(12 + n * 2), .07, .3); thump(0, .4); }
+      if (name === 'ole') { [0, .17, .34, .43, .6].forEach((t, i) => palma(t, i % 2 ? .6 : .9)); [0, 2, 3, 5, 7].forEach((d, i) => bell(note(8 + Math.min(n, 3) + d), i * .06, .26)); thump(0, .7); }
+      if (name === 'gift') { noise(0, .42, .3, 400, 5000, 2); for (let i = 0; i < 6; i++) knock(300 + i * 90, .25); thump(.42, .8); [5, 7, 8, 10, 12].forEach((d, i) => { bell(note(d + 2), .42 + i * .055, .34, 1.2); pluck(note(d), .42 + i * .03, .5); }); }
+      if (name === 'sticker') [10, 12, 13, 15].forEach((d, i) => bell(note(d), i * .07, .26));
       if (name === 'no') knock(170, .7, .12);
-      if (name === 'match') { const k = 4 + Math.min(n, 7); burst(); [0, 1, 3].forEach((d, i) => pluck(note(k + d), i * .07)); }
+      if (name === 'match') { const k = 4 + Math.min(n, 9); burst(); thump(0, .55); [0, 1, 3].forEach((d, i) => { pluck(note(k + d), i * .06); bell(note(k + d + 5), i * .06, .12 + Math.min(n, 9) * .014, .6); }); if (n > 2) palma(.18, .5); }
       if (name === 'note') pluck(note(4 + n), 0, .9);
       if (name === 'hint') { pluck(note(8), 0, .6); pluck(note(10), .1, .6); }
       if (name === 'mix') for (let i = 0; i < 9; i++) pluck(note(i), i * .045, .5);
-      if (name === 'win') { gong(ctx.currentTime, .5, fx); for (let i = 0; i < 11; i++) pluck(note(i), .15 + i * .08, .8); }
+      if (name === 'win') { gong(ctx.currentTime, .5, fx); for (let i = 0; i < 11; i++) { pluck(note(i), .15 + i * .07, .8); bell(note(i + 5), .15 + i * .07, .16); } thump(.95, .8); [5, 7, 8, 10].forEach(d => bell(note(d), .95, .24, 1.6)); applause(.95, 1.8); }
     },
   };
 })();

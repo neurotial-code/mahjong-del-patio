@@ -1,30 +1,11 @@
 // Reglas y tableros de Mahjong del Patio. Sin DOM: se puede probar con node.
 // Coordenadas en medias fichas: una ficha ocupa 2x2. "ox,oy|fila/fila" describe una capa.
+// Todos los tableros caben en 5 columnas por 5 filas: así las fichas salen grandes en el móvil.
+const COLS = 5, ROWS_MAX = 5;
 const BOARDS = [
   ['La maceta', ['0,0|####/####/.##./.##.', '2,1|##/##']],
-  ['El balcón', ['0,0|#####/#####/#####/#####', '2,2|###/###']],
   ['La fuente', ['0,0|.##./####/####/####/.##.', '2,2|##/##/##', '3,3|#/#']],
-  ['El arco', ['0,0|.####./######/##..##/##..##/##..##', '2,1|####;1,5|#...#/#...#']],
-  ['La barca', ['0,0|..##../..##../..##../######/.####.', '4,1|##/##;2,6|####', '5,2|#;5,6|#']],
-  ['El limonero', ['0,0|.####./######/######/.####./..##../..##..', '2,1|####/####', '4,2|##']],
-  ['Las escaleras', ['0,0|##..../###.../####../..####/...###/....##', '0,0|##;2,3|##;4,5|##;6,7|##;8,10|##', '3,3|#;5,5|#']],
-  ['La luna', ['0,0|..###/.###../###../###../.###./..###', '2,2|##;0,4|##/##;2,8|##', '1,4|#/#']],
-  ['El pez', ['0,0|#..##./#.####/######/#.####/#..##.', '6,2|##/##/##', '7,3|#/#']],
-  ['La cometa', ['0,0|..##../.####./######/.####./..##../...#../..##../..#...', '3,2|###;2,4|####;3,6|###', '4,3|##/##']],
-  ['La estrella', ['0,0|..##../.####./######/######/.####./..##..', '4,2|##/##/##/##;2,5|#;8,5|#', '5,4|#/#']],
-  ['La reja', ['0,0|######/#.##.#/######/#.##.#/######', '0,1|#.##.#;0,4|##..##;0,7|#.##.#']],
-  ['La torre', ['0,0|#.#.#/#####/.###./.###./.###./#####', '1,2|####;3,4|##/##/##;1,10|####', '4,5|#/#']],
-  ['El faro', ['0,0|.####./..##../..##../..##../.####./.####./######', '3,0|###;5,2|#/#/#;3,8|###/###', '5,0|#;5,9|#']],
-  ['El ancla', ['0,0|..##../.####./..##../..##../#.##.#/######/.####.', '5,0|#;3,2|###;5,4|#/#/#;1,10|#####', '5,3|#;5,10|#']],
-  ['La mariposa', ['0,0|##..##/######/######/.####./######/##..##', '0,1|##..##;4,3|##/##;1,8|#...#', '5,3|#/#;1,1|#...#']],
-  ['La guitarra', ['0,0|..##../..##../..##../.####./.####./######/######/.####.', '5,1|#/#;4,6|##;2,9|####/####', '4,10|##']],
-  ['La palmera', ['0,0|##..##/######/######/#.##.#/..##../..##../.####.', '0,1|#....#;2,2|####;4,4|##;5,6|#/#/#;2,12|####', '5,3|#']],
-  ['El abanico', ['0,0|######/######/######/.####./.####./..##..', '1,1|#####/#####;4,6|##/##', '2,2|####']],
-  ['El corazón', ['0,0|##..##/######/######/######/.####./..##..', '0,1|##..##;1,3|#####;3,5|###;4,7|##', '3,3|###;5,5|#']],
-  ['El pozo', ['0,0|.####./######/##..##/##..##/######/.####.', '2,1|####;1,3|#...#/#...#/#...#;2,9|####', '3,1|###;3,9|###']],
-  ['El tejado', ['0,0|..##../.####./######/######/.####./.####./.####.', '3,2|###;1,4|#####;2,7|####;2,10|####', '4,3|##;5,7|#;5,10|#']],
-  ['El azulejo', ['0,0|######/######/######/######/######', '1,1|#####/#####/#####/#####', '2,2|####/####/####', '4,2|##/##/##', '5,3|#/#']],
-  ['La feria', ['0,0|######/######/######/######/######/######/######', '1,1|#####/#####;4,5|##/##;1,9|#####/#####', '2,2|####;5,5|#/#;2,10|####', '4,2|##;4,10|##']],
+  ['El balcón', ['0,0|#####/#####/#####/#####', '2,2|###/###']],
 ];
 
 function rng(seed) {
@@ -42,34 +23,34 @@ function shuffled(list, r) {
   return a;
 }
 
-// Niveles 1 a 24: tableros de BOARDS. Del 25 al 500: formas simétricas generadas, siempre las mismas para cada número.
+// Los tres primeros niveles: tableros de BOARDS. Del 4 al 500: formas simétricas generadas, siempre las mismas para cada número.
 const LEVELS = 500, grown = new Map();
 function growBoard(b) {
   if (grown.has(b)) return grown.get(b);
-  const r = rng(b * 104729 + 7), any = a => a[Math.floor(r() * a.length)], n = b + 1;
-  const target = Math.round(38 + 28 * n / LEVELS + (n % 10 === 0 ? 14 : (n % 5) * 2 - 4));
-  const ROWS = [[1, 1, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1], [1, 0, 1], [1, 1, 0]];
+  const r = rng(b * 104729 + 86), any = a => a[Math.floor(r() * a.length)], n = b + 1;
+  const target = Math.round((n < 25 ? 22 + n * .5 : 34 + 24 * n / LEVELS) + (n < 10 ? 0 : n % 10 === 0 ? 8 : (n % 5) * 2 - 4));
+  const ROWS = [[1, 1, 1], [1, 1, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1], [1, 0, 1], [1, 1, 0]], mid = COLS - 1; // [borde, intermedia, centro]
   let best = null;
-  for (let go = 0; go < 60; go++) {
-    const rows = any([5, 6, 6, 7]), vs = r() < .65, plan = [];
+  for (let go = 0; go < 120; go++) {
+    const rows = any([4, 5, 5, 5]), vs = r() < .65, plan = [];
     for (let j = 0; j < rows; j++) plan.push(vs && j >= rows / 2 ? plan[rows - 1 - j] : any(ROWS));
     let layer = [];
-    plan.forEach((p, j) => p.forEach((on, i) => { if (on) layer.push({ x: i * 2, y: j * 2, z: 0 }, { x: 10 - i * 2, y: j * 2, z: 0 }); }));
+    plan.forEach((p, j) => p.forEach((on, i) => { if (on) { layer.push({ x: i * 2, y: j * 2, z: 0 }); if (i < 2) layer.push({ x: 2 * mid - i * 2, y: j * 2, z: 0 }); } }));
     // una sola pieza: todas las fichas de abajo se tocan por un lado
     const seen = new Set([layer[0]]);
     for (const t of seen) layer.forEach(o => { if (Math.abs(o.x - t.x) + Math.abs(o.y - t.y) === 2) seen.add(o); });
-    if (seen.size < layer.length || layer.length < 16 || layer.length > target - 6) continue;
+    if (seen.size < layer.length || layer.length < 11 || layer.length > target - 6) continue;
     let out = layer.slice(), z = 1;
     for (let k = 0; k < 9 && z < 5 && out.length < target; k++) {
       const under = new Set();
       layer.forEach(t => [0, 1].forEach(i => [0, 1].forEach(j => under.add((t.x + i) + ',' + (t.y + j)))));
       const fits = (x, y) => [0, 1].every(i => [0, 1].every(j => under.has((x + i) + ',' + (y + j))));
       const [ox, oy] = any([[0, 0], [0, 1], [1, 0], [1, 1], [1, 1]]), groups = new Map();
-      for (let y = oy; y <= rows * 2 - 2; y += 2) for (let x = ox; x <= 5; x += 2) {
-        if (!fits(x, y) || !fits(10 - x, y)) continue;
+      for (let y = oy; y <= rows * 2 - 2; y += 2) for (let x = ox; x <= mid; x += 2) {
+        if (!fits(x, y) || !fits(2 * mid - x, y)) continue;
         const key = x + ',' + (vs ? Math.min(y, rows * 2 - 2 - y) : y);
         if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push({ x, y, z }); if (x !== 5) groups.get(key).push({ x: 10 - x, y, z });
+        groups.get(key).push({ x, y, z }); if (x !== mid) groups.get(key).push({ x: 2 * mid - x, y, z });
       }
       const next = [];
       for (const g of shuffled([...groups.values()], r)) if (r() < .82 && out.length + next.length + g.length <= target + 2) next.push(...g);
@@ -77,7 +58,7 @@ function growBoard(b) {
       out = out.concat(next); layer = next; z++;
     }
     if (out.length % 2) {
-      const i = out.findIndex(t => t.x === 5 && !out.some(o => o.z > t.z && near(o, t)));
+      const i = out.findIndex(t => t.x === mid && !out.some(o => o.z > t.z && near(o, t)));
       if (i < 0) continue;
       out.splice(i, 1);
     }
@@ -273,4 +254,4 @@ function mazeWay(m, a, b) {
   for (let c = b; c !== a && c !== undefined; c = from.get(c)) out.unshift(c);
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isStuck, newTiles, reshuffle, bestMove, maze, mazeWay };
+if (typeof module !== 'undefined') module.exports = { COLS, ROWS_MAX, BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isStuck, newTiles, reshuffle, bestMove, maze, mazeWay };

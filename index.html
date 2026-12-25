@@ -105,12 +105,12 @@ svg{display:block}
 #tray .t i{box-shadow:inset 0 0 0 1px #d8d3c2,inset 0 2px 0 1px #fff,0 calc(var(--d)*.45) 0 #ddd7c4,0 var(--d) 0 var(--lomo)}
 #tray.llena{border-color:#fff;box-shadow:0 0 0 6px var(--sol),0 16px 16px #00000059}#tray.shake{animation:tiembla .3s}
 #d3{--w:27px;--fh:31px;--d:4px}
-#wrap{position:relative;isolation:isolate;margin:8px 8px 8px}
+#wrap{position:relative;isolation:isolate;margin:6px 3px}
 #board{position:absolute;inset:0}
 .t{position:absolute;width:var(--w);height:var(--fh);border-radius:calc(var(--w)*.13)}
 .t i{font-style:normal;position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit;background:linear-gradient(160deg,#fffffc,#fdfbf3 50%,#ece7d8);
  box-shadow:inset 0 0 0 1px #d8d3c2,inset 0 2px 1px 1px #fff,inset 0 -4px 5px -2px #b7ad9259,0 calc(var(--d)*.45) 0 #ddd7c4,0 var(--d) 0 var(--lomo),0 calc(var(--d)*1.080) 0 1px #0b3d2b,0 calc(var(--d)*1.500) var(--d) #00000073;transition:transform .13s}
-.t svg{width:86%;height:86%}
+.t svg{width:94%;height:94%}
 /* Pisos: cada altura lleva su canto, y las tapadas se oscurecen más cuanto más abajo están */
 #board .t{--lomo:#1f9468;--n1:#8fa3c4;--n2:#7089b1;--nb:#3c5480}
 #board .p1{--lomo:#1c86b8;--n1:#a9bad6;--n2:#8ba1c6;--nb:#4c669a}
@@ -148,6 +148,20 @@ svg{display:block}
  .barra{grid-area:1/1;grid-template-columns:auto auto;padding:8px 6px}.barra p{grid-area:2/1/3/3}.barra .chico{padding:4px 7px;font-size:16px}
  #tray{grid-area:2/1;grid-template-columns:auto auto;margin-top:2px}#say{grid-area:3/1;font-size:16px;padding:10px 8px 4px}
  #wrap{grid-area:1/2/4/3}.ayudas{grid-area:1/3/4/4;grid-template-columns:1fr;align-content:center}}
+
+/* Alegrías */
+#bote,.raya{height:9px;border-radius:5px;background:#5f0d1a;box-shadow:inset 0 2px 3px #2a0308;overflow:hidden}#bote{grid-column:1/-1}
+#bote i,.raya i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--n,0));background:linear-gradient(#fff0b0,#ffcb3d 45%,#e8930c);transition:transform .35s cubic-bezier(.3,1.500,.5,1)}
+.raya{width:100%;height:14px;border-radius:7px;background:#cfd8e8;box-shadow:none;margin-top:-8px}.raya i{background:linear-gradient(#ff8a86,var(--rojo))}
+#left b{color:var(--sol);font-weight:700}
+.suma{position:absolute;z-index:40;transform:translate(-50%,-50%);font:400 38px/1 var(--t);color:var(--sol);-webkit-text-stroke:7px var(--noche);paint-order:stroke fill;pointer-events:none;white-space:nowrap;animation:suma .95s ease-out both}
+.suma small{font-size:26px;margin-left:6px;color:#fff}
+@keyframes suma{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}20%{transform:translate(-50%,-70%) scale(1.250);opacity:1}35%{transform:translate(-50%,-80%) scale(1)}70%{opacity:1}100%{transform:translate(-50%,-190%);opacity:0}}
+.flores{display:inline-flex;gap:3px;vertical-align:middle}.flores .no{filter:grayscale(1);opacity:.25}
+#lista .flores svg{width:20px;height:20px}
+#claveles .flores{gap:10px}#claveles svg{width:clamp(44px,8vh,64px);height:clamp(44px,8vh,64px)}
+#claveles .sale{animation:sale .5s cubic-bezier(.3,1.700,.5,1) both}@keyframes sale{from{transform:scale(2.600) rotate(-40deg);opacity:0}}
+#winpts{font-weight:700;margin-top:-6px}#winpts b{font:400 34px/1 var(--t);color:#a3182b}
 
 /* Colecciones */
 h3{margin:0;font:400 24px/1.15 var(--t);display:flex;justify-content:space-between;align-items:baseline;gap:10px}h3 b,summary b{font:700 17px/1.2 "Atkinson Hyperlegible",Verdana,sans-serif;color:#a3182b;white-space:nowrap}
@@ -210,7 +224,7 @@ dialog::backdrop{background:#081f4fcc}
 dialog>div{padding:24px 20px;display:grid;gap:16px}
 dialog .btn{width:100%}
 #win>div,#stuck>div{text-align:center;justify-items:center}
-#prize{width:clamp(92px,18vh,170px);position:relative;isolation:isolate}
+#prize{width:clamp(64px,14vh,130px);position:relative;isolation:isolate}
 #prize::before{content:"";position:absolute;inset:-34px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(#ffcb3d66 0 15deg,#ffcb3d00 15deg 30deg);-webkit-mask:radial-gradient(#000 30%,#0000 70%);mask:radial-gradient(#000 30%,#0000 70%);animation:gira 24s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 #win>div,#reto>div{overflow:hidden}
@@ -241,8 +255,8 @@ dialog .btn{width:100%}
 #hops [aria-pressed=true]{background:var(--az);color:#fff}
 #lista .ahora{background:var(--noche);box-shadow:0 0 0 5px var(--sol)}
 @media(orientation:portrait) and (max-height:720px){
- .barra{padding:6px 10px}.barra p{line-height:1.12}#tray{margin-top:7px;padding:7px 10px 8px}#say{padding-top:7px;min-height:29px;font-size:17px}
- #wrap{margin:4px 4px 6px}.ayudas{padding:9px 10px 11px}.ayudas button{min-height:56px;font-size:17px}.ayudas svg{width:24px;height:24px}
+ .barra{padding:6px 10px}.barra p{line-height:1.12}.chico{min-height:42px;padding-block:3px}#tray{--s:clamp(40px,7vh,50px);margin-top:5px;padding:6px 10px 7px}#say{padding-top:7px;min-height:28px;font-size:16px;line-height:1.15}
+ #bote{height:6px}#tray{row-gap:5px}#win>div{gap:8px}#prize::before{inset:-20px}#wrap{margin:2px 2px 4px}.ayudas{gap:8px;padding:8px 8px max(10px,env(safe-area-inset-bottom))}.ayudas button{min-height:48px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:16px;padding:0}.ayudas svg{width:18px;height:18px}.ayudas b{min-width:25px;height:25px;line-height:25px;font-size:16px;top:-11px;right:-4px;padding:0 5px}
  .listo{position:sticky;bottom:12px;z-index:1}.sw{min-height:50px;line-height:1.2;padding-block:4px}
  .tejas{height:34px;background-size:auto 34px}.rotulo{font-size:31px;padding:11px 20px 12px}.pared{gap:3px;padding-top:6px}
  #pots{grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}#gato{width:78px}#miau{right:calc(6% + 80px)}.cuenta{font-size:17px}
@@ -285,7 +299,7 @@ dialog .btn{width:100%}
     <p><b id="name"></b><span id="left"></span></p>
     <button class="chico" data-act="settings">Ajustes</button>
   </div>
-  <div id="tray" role="group"><span class="hueco"></span><span class="hueco"></span><span class="hueco"></span><span class="hueco"></span></div>
+  <div id="tray" role="group"><span class="hueco"></span><span class="hueco"></span><span class="hueco"></span><span class="hueco"></span><div id="bote" aria-hidden="true"><i></i></div></div>
   <p id="say" role="status"></p>
   <div id="wrap"><div id="board"></div></div>
   <div class="ayudas">
@@ -297,9 +311,11 @@ dialog .btn{width:100%}
 
 <dialog id="win"><div>
   <h2 id="wintitle">¡Tablero limpio!</h2>
+  <div id="claveles"></div>
+  <p id="winpts"><b>0</b> puntos de arte</p>
   <div id="prize"></div>
   <p id="wintext"></p>
-  <p id="wingap"></p>
+  <p id="wingap"></p><div id="winbar" class="raya" aria-hidden="true"><i></i></div>
   <p id="winnote"><b></b></p>
   <button class="btn go" data-act="next">¡Venga, otro!</button>
   <button class="btn" data-act="home">Ver mi patio</button>
@@ -363,9 +379,10 @@ dialog .btn{width:100%}
 
 <dialog id="help"><div>
   <h2>Cómo se juega</h2>
-  <div class="paso"><div class="demo" id="d1"></div><p><b>Toca una ficha</b> y sube a la bandeja. Toca otra igual y se van las dos, ea.</p></div>
+  <div class="paso"><div class="demo" id="d1"></div><p><b>Toca una ficha</b> y sube a la bandeja. Toca otra igual y se van las dos, ea. Seguidas valen más.</p></div>
   <div class="paso"><div class="demo" id="d2"></div><p><b>Tienen que estar libres:</b> sin otra encima y con un lao despejao. Las que no se pueden tocar están oscuras. El color del canto dice en qué piso está ca una.</p></div>
   <div class="paso"><div class="demo" id="d3"></div><p><b>En la bandeja caben cuatro.</b> Si se llena y no hay pareja, no pasa na: baraja, deshaz o revive pasándote un laberinto o un jueguecito.</p></div>
+  <p><b>Ca seis parejas</b> se llena el bote de la bandeja y te cae un regalito. Si acabas sin ayudas, te llevas tres claveles.</p>
   <p>Ca tablero limpio es una maceta pa tu patio, y ca 25 niveles te llevas una tontería del todo a 1 €. No hay prisa ni vidas. En modo difícil las ayudas están contás; se quita en Ajustes. Si se acaban, un beso a Ylay lo arregla.</p>
   <button class="btn go listo" data-act="close">Enterao, ¡al lío!</button>
 </div></dialog>
@@ -393,14 +410,14 @@ dialog .btn{width:100%}
 </div></dialog>
 
 <canvas id="fx" aria-hidden="true"></canvas>
-<script src="logic.js?v=704bc1e9"></script>
-<script src="art.js?v=704bc1e9"></script>
-<script src="fichas.js?v=704bc1e9"></script>
-<script src="decorado.js?v=704bc1e9"></script>
-<script src="sound.js?v=704bc1e9"></script>
-<script src="retos.js?v=704bc1e9"></script>
-<script src="coleccion.js?v=704bc1e9"></script>
-<script src="minijuegos.js?v=704bc1e9"></script>
-<script src="game.js?v=704bc1e9"></script>
+<script src="logic.js?v=41214bc0"></script>
+<script src="art.js?v=41214bc0"></script>
+<script src="fichas.js?v=41214bc0"></script>
+<script src="decorado.js?v=41214bc0"></script>
+<script src="sound.js?v=41214bc0"></script>
+<script src="retos.js?v=41214bc0"></script>
+<script src="coleccion.js?v=41214bc0"></script>
+<script src="minijuegos.js?v=41214bc0"></script>
+<script src="game.js?v=41214bc0"></script>
 </body>
 </html>
