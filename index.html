@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>Mahjong del Patio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="description" content="Solitario de mahjong gratis y sin anuncios. Hecho con mucho cariño por tu bebé.">
+<meta name="description" content="Solitario de mahjong gratis y sin anuncios. Hecho con mucho amor por tu bebé.">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Mahjong del Patio">
-<meta property="og:description" content="500 niveles, sin anuncios. Hecho con mucho cariño por tu bebé.">
+<meta property="og:description" content="500 niveles, sin anuncios. Hecho con mucho amor por tu bebé.">
 <meta property="og:image" content="https://neurotial-code.github.io/mahjong-del-patio/icono-512.png">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -238,6 +238,11 @@ details p{font-size:16px;margin-bottom:10px}
 #mini.mira .btn{visibility:hidden}#mini.mira #minisay{font-size:21px;color:#1d6335}
 .lab{width:100%;touch-action:none;cursor:grab}.nadador{transition:transform .06s linear}
 .meta{transform-box:fill-box;transform-origin:center;animation:latido 1.100s ease-in-out infinite}
+.puz{position:relative;width:min(100%,38vh);margin:auto;cursor:pointer}.fondo{display:block;width:100%;height:auto;border-radius:8px}
+.pieza{position:absolute;height:auto;transform:translate(-50%,-50%) scale(.76);transition:transform .16s;pointer-events:none;filter:drop-shadow(0 3px 2px #04123755)}
+.pieza.elegida{transform:translate(-50%,-50%) scale(.9);filter:drop-shadow(0 0 4px #d42a41) drop-shadow(0 0 3px #d42a41)}.pieza.va{transition:none;filter:none}.pieza.puesta{transform:translate(-50%,-50%);filter:none;transition:none}
+.sitio{position:absolute;z-index:2;pointer-events:none;border-radius:10px;box-shadow:inset 0 0 0 5px var(--rojo),0 0 0 4px var(--sol);background:#ffcb3d80;animation:latir .55s ease-in-out infinite alternate}@keyframes latir{from{opacity:.35}}
+.puz.lista .fondo{box-shadow:0 0 0 5px var(--sol)}
 .trile{position:relative;aspect-ratio:1.350;border-radius:16px;background:radial-gradient(#2f8a4a,#1d6335);box-shadow:inset 0 0 0 5px #8a4b2a}
 .vaso{position:absolute;bottom:14%;width:33.333%;aspect-ratio:.9;transition:left var(--ms,.5s) ease-in-out}
 .vaso span{position:absolute;inset:0 7%;display:grid;place-items:end center}.vaso svg{width:100%}.vaso .premio svg{width:72%}
@@ -250,7 +255,7 @@ details p{font-size:16px;margin-bottom:10px}
 .memoria{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.memoria button{aspect-ratio:.84;border-radius:11px;background:var(--az) var(--azulejos) center;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px #7fa8e6,0 3px 0 #0f2f6c}
 .memoria i{display:none;width:100%;height:100%;place-items:center;font-style:normal}.memoria img{width:84%;height:84%}
 .memoria .vista{background:#fffdf6;box-shadow:inset 0 0 0 2px #d8d3c2,0 3px 0 #1f9468}.memoria .vista i{display:grid}.memoria .hecha{box-shadow:inset 0 0 0 4px var(--sol),0 3px 0 #1f9468}
-@media(orientation:landscape) and (max-height:540px){#mini{width:min(94vw,680px)}#mini>div{grid-template-columns:auto minmax(0,1fr);column-gap:20px;gap:7px 18px;padding:14px 18px;align-items:center}#minibox{grid-area:1/1/span 6/2;width:min(78vh,48vw)}#mini h2{font-size:26px}#minitxt{font-size:16px;line-height:1.2}#minipad .btn,.dos .btn,#minibeso{min-height:44px;font-size:17px}}
+@media(orientation:landscape) and (max-height:540px){#mini{width:min(94vw,680px)}#mini>div{grid-template-columns:auto minmax(0,1fr);column-gap:20px;gap:7px 18px;padding:14px 18px;align-items:center}#minibox{grid-area:1/1/span 6/2;width:min(78vh,48vw)}#mini h2{font-size:26px}#minitxt{font-size:16px;line-height:1.2}.puz{width:min(100%,56vh)}#minipad .btn,.dos .btn,#minibeso{min-height:44px;font-size:17px}}
 
 /* Cuadros */
 dialog{border:0;padding:0;width:min(94vw,560px);max-height:92%;border-radius:20px;background:var(--cal);color:var(--tinta);box-shadow:0 20px 60px #04123799;overflow:auto}
@@ -263,7 +268,7 @@ dialog .btn{width:100%}
 #prize{width:clamp(64px,14vh,130px);position:relative;isolation:isolate}
 #prize::before{content:"";position:absolute;inset:-34px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(#ffcb3d66 0 15deg,#ffcb3d00 15deg 30deg);-webkit-mask:radial-gradient(#000 30%,#0000 70%);mask:radial-gradient(#000 30%,#0000 70%);animation:gira 24s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
-#win>div,#reto>div{overflow:hidden}
+#win>div,#reto>div{overflow:hidden}@media(max-height:680px){#prize{width:clamp(56px,11vh,130px)}}
 #reto>div{text-align:center;justify-items:center}
 .beso{width:132px;animation:latido 1.100s ease-in-out infinite}
 #retotext{font-size:24px;line-height:1.25;font-weight:700;text-wrap:balance}
@@ -306,7 +311,7 @@ dialog .btn{width:100%}
  dialog>div{padding:18px 16px;gap:11px}dialog .btn{min-height:52px}dialog .go{font-size:22px}.beso{width:96px}h2{font-size:28px}#mini>div{gap:8px;padding-block:13px 16px}#minibox{width:min(100%,37vh)}#minitxt{line-height:1.25;font-size:17px}.dos .btn,#minipad .btn{min-height:46px}}
 .lite .pt{display:none}.lite :is(.farol,.cola,.cor,.meta,.beso,.saluda),.lite #prize::before,.lite #premiodib::before{animation:none!important}.lite .vale.premium::before{display:none}.lite .mimo{animation:none}.lite .astro{box-shadow:none}.lite .t i{transition:none}
 /* Nada se amplía con dos dedos. La mesa no se mueve; portada y cuadros solo suben y bajan, también arrastrando desde un botón */
-#game,#game *,.lab,.lab *{touch-action:none}
+#game,#game *,.lab,.lab *,.puz,.puz *{touch-action:none}
 .t.ida{visibility:hidden;pointer-events:none}
 @media(orientation:portrait) and (max-height:600px){#pots{display:none}#gato{width:64px}#minibox{width:min(100%,33vh)}#minitxt{font-size:16px}.menu{row-gap:7px}.menu .btn{min-height:48px}.menu .go{min-height:56px}h2{font-size:25px}dialog>div{padding:14px 14px;gap:8px}dialog .btn{min-height:46px}.firma{font-size:15px}.dos .btn,#minipad .btn{min-height:42px}#minisay{min-height:20px;font-size:16px}#prize{width:52px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -335,7 +340,7 @@ dialog .btn{width:100%}
       <button class="btn" id="how" data-act="help">Cómo se juega</button>
       <button class="btn" id="set" data-act="settings">Ajustes</button>
     </div>
-    <p class="firma">Hecho con mucho cariño por tu bebé <span id="cor"></span></p>
+    <p class="firma">Hecho con mucho amor por tu bebé <span id="cor"></span></p>
     <p id="ver" aria-hidden="true"></p>
   </div>
 </main>
@@ -371,7 +376,7 @@ dialog .btn{width:100%}
 </div></dialog>
 
 <dialog id="stuck"><div>
-  <h2>¡Ofú, has perdío!</h2>
+  <h2>¡Ay, chiquilla, has perdío!</h2>
   <p id="stucktext"></p>
   <button class="btn go" data-act="revive">Revivir<small>Si te pasas un jueguecito</small></button>
   <button class="btn go" data-act="mix">Barajar</button>
@@ -389,7 +394,7 @@ dialog .btn{width:100%}
   <button class="btn go" id="hecho" data-act="did"></button>
   <button class="btn" data-act="owe">Se lo debo a tu bebé</button>
   <button class="btn" data-act="swap">Otra cosa, porfa</button>
-  <button class="btn" data-act="nope">Ahora no, miarma</button>
+  <button class="btn" data-act="nope">Ahora no</button>
 </div></dialog>
 
 <dialog id="mini"><div>
@@ -1218,7 +1223,7 @@ const Sound = (() => {
 const FAVORS = [
   ['Ve a darle un beso a tu bebé. Pero un beso bien dao, ¿eh?', 'Beso dao', 'Un beso'],
   ['Dale a tu bebé un abrazo de diez segundos. Sin soltar antes, que te veo.', 'Abrazo dao', 'Un abrazo de diez segundos'],
-  ['Dile a tu bebé «te quiero, miarma» en voz alta y sin reírte.', 'Dicho queda', 'Un «te quiero, miarma»'],
+  ['Dile a tu bebé «te quiero mucho» en voz alta y sin reírte.', 'Dicho queda', 'Un «te quiero mucho»'],
   ['Pregúntale a tu bebé si ha comío bien hoy.', 'Preguntao', 'Preguntar si ha comío'],
   ['Prepárale a tu bebé un cafelito o algo rico.', 'Preparao', 'Un cafelito'],
   ['Cuéntale a tu bebé un chiste malo. Cuanto más malaje, mejor.', 'Contao', 'Un chiste malo'],
@@ -1234,15 +1239,17 @@ const FAVORS = [
   ['Píllale a tu bebé unos churros con chocolate.', 'Pillaos', 'Unos churros'],
 ];
 const VERDICTS = ['Tu bebé dice que vale.', 'Aprobao por el tribunal de los besos.', 'Se acepta. Y con nota.', 'Venga, vale, pero se te ha escapao la risa.', 'El gato lo ha visto to. Correcto.', '¡Ole ahí! Colaaa.'];
-const CHEERS = ['Tu bebé te da un beso, miarma.', 'Tu bebé te da un abrazo de los grandes.', 'Tu bebé te aplaude desde aquí: ¡ole, ole y ole!', 'Tu bebé ya sabía que podías. No ni na.', 'Esto se celebra con un abrazo a tu bebé.', 'Tu bebé presume de ti por to el barrio.', 'Qué arte más grande tienes.', 'Eres un bastinazo, que lo sepas.', 'Tela marinera cómo juegas.'];
-const MEOWS = ['Miau, miarma.', 'Prrrr… qué gustito.', 'Tu bebé te quiere una jartá.', '¿Le has dao hoy un beso a tu bebé?', 'Yo he ayudao a tu bebé con las fichas. Un poquito.', 'Una partidita más y a dormir. O dos.', 'Ofú, qué caló hace aquí.', 'Estoy guarnío de no hacer na.', 'Illo, ¿hay pescaíto?', '¿Eso que huele es un puchero?', 'Aquí se está de categoría.'];
+const CHEERS = ['Tu bebé te da un beso, chiquilla.', 'Tu bebé te da un abrazo de los grandes.', 'Tu bebé te aplaude desde aquí: ¡ole, ole y ole!', 'Tu bebé ya sabía que podías. No ni na.', 'Esto se celebra con un abrazo a tu bebé.', 'Tu bebé presume de ti por to el barrio.', 'Qué arte más grande tienes.', 'Eres un bastinazo, que lo sepas.', 'Tela marinera cómo juegas.'];
+const MEOWS = ['Miau, chiquilla.', 'Prrrr… qué gustito.', 'Tu bebé te quiere una jartá.', '¿Le has dao hoy un beso a tu bebé?', 'Yo he ayudao a tu bebé con las fichas. Un poquito.', 'Una partidita más y a dormir. O dos.', 'Uf, qué caló hace aquí.', 'Estoy guarnío de no hacer na.', 'Illo, ¿hay pescaíto?', '¿Eso que huele es un puchero?', 'Aquí se está de categoría.'];
+// Se van alternando: al ganar, y en mitad de la partida cada siete parejas
+const PRAISE = ['¡Madre del amor hermoso, qué buena eres!', '¡Oh, chiquilla, qué buena eres, qué buena eres!'];
 // Gritos por racha de parejas seguidas, cada vez más grandes
-const OLES = { 4: ['¡Ole!', '¡Arsa!', '¡Ea!'], 8: ['¡Qué arte!', '¡Ole tú!', '¡Qué perita!'], 13: ['¡Bastinazo!', '¡Vaya pechá!', '¡No ni na!'], 20: ['¡Imparable!', '¡Qué fiera!'] };
+const OLES = { 4: ['¡Ole!', '¡Olé tú!', '¡Ea!'], 8: ['¡Qué arte!', '¡Qué buena eres!', '¡Qué perita!'], 13: ['¡Bastinazo!', '¡Vaya pechá!', '¡No ni na!'], 20: ['¡Imparable!', '¡Qué fiera!'] };
 const NOPE = {
-  tapada: ['Ofú, esa tiene otra encima.', 'Quieto parao, que está tapá.', 'Esa no, miarma: tiene otra encima.'],
+  tapada: ['Uy, esa tiene otra encima.', 'Quieto parao, que está tapá.', 'Esa no, chiquilla: tiene otra encima.'],
   encajada: ['Esa está encajá por los dos laos.', 'No sale: tiene vecinas a los dos laos.'],
 };
-const LOSES = ['Esta la has perdío, miarma.', 'Hoy no era tu día. O sí, si revives.', 'Eso le pasa hasta a los mejores.', 'El gato no ha visto na.', 'Tu bebé dice que otra y ya está.'];
+const LOSES = ['Esta la has perdío, chiquilla.', 'Hoy no era tu día. O sí, si revives.', 'Eso le pasa hasta a los mejores.', 'El gato no ha visto na.', 'Tu bebé dice que otra y ya está.'];
 
 // Colecciones: las tonterías del todo a 1 € (una cada PRIZE niveles superados) y los cromos de las fichas.
 const PRIZE = 25, CROMO = 5; // CROMO: parejas de una ficha que hacen falta para ganar su cromo
@@ -1272,7 +1279,7 @@ const PRIZES = (() => {
     ['una calculadora', '2 + 2 = 5. Pero con mucho cariño.', `<rect x="14" y="4" width="52" height="72" rx="7" fill="#39435c"/><rect x="20" y="10" width="40" height="18" rx="3" fill="#cfe6b8"/><text x="57" y="24" font-size="12" font-weight="700" text-anchor="end" fill="${N}" font-family="monospace">2+2=5</text>${[0, 1, 2].map(j => [0, 1, 2, 3].map(i => `<rect x="${20 + i * 10.6}" y="${34 + j * 13}" width="8.200" height="9.500" rx="2" fill="${i === 3 ? R : j === 2 && i === 2 ? Y : W}"/>`).join('')).join('')}`],
     ['un estropajo de toa la vida', 'Con esto se quita to. Hasta el dibujo de la sartén.', `<path d="M10 40L52 18l20 10v22L30 74 10 62z" fill="#c9a50c"/><path d="M10 40L52 18l20 10-42 24z" fill="#ffe26a"/><path d="M10 40l20 12v22L10 62z" fill="#f2c62e"/><path d="M10 40L52 18l20 10-42 24z" transform="translate(0 -9)" fill="#2f8a4a"/><path d="M10 31v9l20 12 42-24v-9L30 43z" fill="#1d6335"/>${ln('M22 30l5 2M34 24l5 2M46 18l5 2M34 33l5 2M46 26l5 2M58 21l3 1', '#7fcf93', 2.2)}<circle cx="18" cy="58" r="2" fill="#c9a50c"/><circle cx="24" cy="66" r="2" fill="#c9a50c"/><circle cx="66" cy="8" r="6" fill="#dff3ff" stroke="#4d9bd0" stroke-width="1.500"/><circle cx="54" cy="6" r="3.500" fill="#dff3ff" stroke="#4d9bd0" stroke-width="1.500"/>`],
     ['unas luces de Navidad', 'Se funde una y se funden toas. En agosto siguen puestas.', `${ln('M2 14Q22 40 40 20T78 22M4 52Q24 74 44 54T78 58', '#1d6335', 3.5)}${[[13, 24, R], [28, 30, Y], [44, 17, '#1f8fd6'], [61, 13, '#ef6fa3'], [15, 60, '#1f8fd6'], [31, 64, '#ef6fa3'], [47, 52, '#8896b3'], [65, 51, Y]].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 9}" r="10" fill="${c}" opacity=".25"/><rect x="${x - 3}" y="${y - 1}" width="6" height="5" fill="#1d6335"/><path d="M${x} ${y + 18}q-6-6-5-11 1-4 5-4t5 4q1 5-5 11z" fill="${c}"/>`).join('')}`],
-    ['el bazar entero', 'Con la persiana, el hilo musical y to. Ya no te queda na por ganar, miarma.', `<path d="M6 26h68v50H6z" fill="#ffe6bd"/><path d="M4 8h72v14H4z" fill="${R}"/><text x="40" y="19" font-size="11" font-weight="700" text-anchor="middle" fill="${W}">TODO 1 €</text>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${4 + i * 12} 22h12v10q-6 8-12 0z" fill="${i % 2 ? W : B}" stroke="${B}" stroke-width="1"/>`).join('')}<path d="M44 44h22v32H44z" fill="#8a4b2a"/><path d="M47 47h16v16H47z" fill="#bfe3f7"/><circle cx="48" cy="67" r="1.800" fill="${Y}"/><path d="M12 44h26v20H12z" fill="#bfe3f7" stroke="#8a4b2a" stroke-width="2.500"/><circle cx="19" cy="57" r="4" fill="#ef6fa3"/><path d="M26 61V50h6v11z" fill="${G}"/><circle cx="6" cy="36" r="4.500" fill="${R}"/><circle cx="74" cy="36" r="4.500" fill="${R}"/>${ln('M6 41v5M74 41v5', Y, 2.5)}`, 1],
+    ['el bazar entero', 'Con la persiana, el hilo musical y to. Ya no te queda na por ganar, chiquilla.', `<path d="M6 26h68v50H6z" fill="#ffe6bd"/><path d="M4 8h72v14H4z" fill="${R}"/><text x="40" y="19" font-size="11" font-weight="700" text-anchor="middle" fill="${W}">TODO 1 €</text>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${4 + i * 12} 22h12v10q-6 8-12 0z" fill="${i % 2 ? W : B}" stroke="${B}" stroke-width="1"/>`).join('')}<path d="M44 44h22v32H44z" fill="#8a4b2a"/><path d="M47 47h16v16H47z" fill="#bfe3f7"/><circle cx="48" cy="67" r="1.800" fill="${Y}"/><path d="M12 44h26v20H12z" fill="#bfe3f7" stroke="#8a4b2a" stroke-width="2.500"/><circle cx="19" cy="57" r="4" fill="#ef6fa3"/><path d="M26 61V50h6v11z" fill="${G}"/><circle cx="6" cy="36" r="4.500" fill="${R}"/><circle cx="74" cy="36" r="4.500" fill="${R}"/>${ln('M6 41v5M74 41v5', Y, 2.5)}`, 1],
   ];
 })();
 // Cromos: [colección, fichas, premio de palabra al completarla]
@@ -1328,6 +1335,134 @@ const MINIS = (() => {
   const SEA = GROUPS[2], use = (k, x, y, w) => `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 60 ${MOTIFS[k][2] || 60}"><use href="#m${k}"/></svg>`;
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
+  /* Rompecabezas: se arrastra cada pieza a su hueco, o se toca la pieza y luego el hueco */
+  const CUADROS = [ // [nombre, dibujo grande, los de las esquinas, dos colores de fondo]
+    ['el gato del patio', 25, [7, 28, 0, 9], '#8fd0f5', '#5fb3e8'],
+    ['la feria', 20, [19, 7, 1, 28], '#ffd98a', '#ffbf5c'],
+    ['la playa', 32, [16, 15, 31, 12], '#a8e6e2', '#6fcfcb'],
+    ['el panda', 71, [70, 74, 76, 87], '#c5ecb5', '#97d885'],
+    ['los caballitos enamorados', 93, [11, 30, 13, 31], '#ffc9d6', '#ff9fb6'],
+    ['la mariposa', 23, [8, 9, 24, 7], '#d9ccff', '#b9a4f5'],
+    ['la merienda', 29, [6, 4, 1, 85], '#ffe0c2', '#ffc290'],
+  ];
+  let ultimo = -1;
+  const foto = k => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = PICS[k]; });
+  async function rompecabezas(box, ctx) {
+    const n = ctx.level < 100 ? 3 : 4, B = 1.56, TRAY = 1.14, TALL = n + TRAY, LIFT = .35; // en casillas: lienzo de una pieza con sus salientes, y alto de la bandeja. Al arrastrar, la pieza va un poco por encima del deo
+    let q; do q = Math.floor(Math.random() * CUADROS.length); while (q === ultimo);
+    ultimo = q;
+    const [name, main, corners, c1, c2] = CUADROS[q];
+    box.innerHTML = '<div class="puz" role="img" aria-label="Rompecabezas"><canvas class="fondo"></canvas></div>';
+    const puz = box.firstChild, base = puz.firstChild;
+    const U = Math.max(60, Math.round(puz.clientWidth / n * Math.min(2.5, devicePixelRatio || 1))); // puntos por casilla
+    base.width = U * n; base.height = Math.round(U * TALL);
+    ctx.tell(`Es ${name}. ${n * n} piezas.`);
+    const [big, ...small] = await Promise.all([main, ...corners].map(foto));
+    if (!ctx.alive() || !puz.isConnected) return;
+
+    // El cuadro entero
+    const pic = document.createElement('canvas'), W = pic.width = pic.height = U * n, p = pic.getContext('2d');
+    p.fillStyle = c1; p.fillRect(0, 0, W, W); p.fillStyle = c2;
+    for (let i = 0; i < 12; i++) { p.beginPath(); p.moveTo(W / 2, W / 2); p.arc(W / 2, W / 2, W, (i + .12) * Math.PI / 6, (i + .62) * Math.PI / 6); p.fill(); }
+    const put = (im, x, y, s) => { if (!im) return; const k = s / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; p.drawImage(im, x - w / 2, y - h / 2, w, h); };
+    p.fillStyle = '#ffffffb0'; p.beginPath(); p.arc(W / 2, W / 2, W * .33, 0, 7); p.fill();
+    small.forEach((im, i) => put(im, W * (i % 2 ? .845 : .155), W * (i > 1 ? .845 : .155), W * .27));
+    put(big, W / 2, W / 2, W * .64);
+
+    // Cortes: cada borde interior lleva un saliente hacia un lado o hacia el otro
+    const side = () => Math.random() < .5 ? 1 : -1, V = [], H = [];
+    for (let i = 0; i < n * n; i++) { V.push(i % n < n - 1 ? side() : 0); H.push(i < n * (n - 1) ? side() : 0); }
+    const KNOB = [[.37, 0], [.43, 0, .42, .05, .39, .09], [.33, .2, .42, .24, .5, .24], [.58, .24, .67, .2, .61, .09], [.58, .05, .57, 0, .63, 0], [1, 0]];
+    function shape(g, i, x0, y0) { // contorno de la pieza i con su esquina en x0, y0
+      const r = Math.floor(i / n), c = i % n;
+      g.beginPath(); g.moveTo(x0, y0);
+      [[0, 0, 1, 0, r ? -H[i - n] : 0], [1, 0, 0, 1, V[i]], [1, 1, -1, 0, H[i]], [0, 1, 0, -1, c ? -V[i - 1] : 0]].forEach(([x, y, dx, dy, s]) => {
+        for (const a of s ? KNOB : [[1, 0]]) {
+          const at = [];
+          for (let j = 0; j < a.length; j += 2) at.push(x0 + U * (x + dx * a[j] + dy * a[j + 1] * s), y0 + U * (y + dy * a[j] - dx * a[j + 1] * s));
+          if (at.length > 2) g.bezierCurveTo(...at); else g.lineTo(...at);
+        }
+      });
+      g.closePath();
+    }
+    // El fondo: el cuadro muy clarito, con los huecos dibujados, y la bandeja debajo
+    const b = base.getContext('2d');
+    b.fillStyle = '#fff'; b.fillRect(0, 0, W, W); b.globalAlpha = .3; b.drawImage(pic, 0, 0); b.globalAlpha = 1;
+    b.strokeStyle = '#123a8259'; b.lineWidth = U * .016;
+    for (let i = 0; i < n * n; i++) { shape(b, i, i % n * U, Math.floor(i / n) * U); b.stroke(); }
+    b.strokeStyle = '#123a82'; b.lineWidth = U * .05; b.strokeRect(U * .025, U * .025, W - U * .05, W - U * .05);
+
+    const el = [], slot = Array(n).fill(-1), miss = Array(n * n).fill(0), done = new Set(), bag = shuffled([...Array(n * n).keys()], Math.random), drags = new Map();
+    let sel = -1, top = 3;
+    const place = (i, x, y) => { el[i].style.left = x / n * 100 + '%'; el[i].style.top = y / TALL * 100 + '%'; };
+    const home = i => [i % n + .5, Math.floor(i / n) + .5];
+    const pickUp = i => { sel = i; el.forEach((e, j) => e && e.classList.toggle('elegida', j === i)); if (i >= 0) el[i].style.zIndex = ++top; };
+    function fill() { // cada hueco de la bandeja recibe la siguiente pieza
+      slot.forEach((v, s) => {
+        if (v >= 0 || !bag.length) return;
+        const i = slot[s] = bag.pop(), e = el[i] = document.createElement('canvas'), m = U * (B - 1) / 2, g = (e.width = e.height = Math.round(U * B), e.getContext('2d'));
+        e.className = 'pieza'; e.style.width = B / n * 100 + '%'; e.dataset.i = i;
+       
+        shape(g, i, m, m); g.save(); g.clip(); g.drawImage(pic, m - i % n * U, m - Math.floor(i / n) * U); g.restore();
+        g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = U * .05; g.stroke(); g.strokeStyle = '#123a82'; g.lineWidth = U * .022; g.stroke();
+        place(i, s + .5, n + TRAY / 2 + .03); puz.append(e);
+      });
+    }
+    function lock(i) {
+      place(i, ...home(i)); slot[slot.indexOf(i)] = -1; done.add(i); pickUp(-1);
+      el[i].style.zIndex = 1; el[i].classList.add('puesta');
+      ctx.note(Math.min(9, 2 + done.size % 8));
+      const left = n * n - done.size;
+      if (!left) { puz.classList.add('lista'); ctx.tell(''); return ctx.won(); }
+      ctx.tell(left === 1 ? '¡La última!' : `¡Ahí va! Quedan ${left}.`); fill();
+    }
+    // Suelta la pieza i en x, y (en casillas). A la segunda equivocación se ilumina su sitio
+    function drop(i, x, y) {
+      if (done.has(i) || x < -.2 || y < -.2 || x > n + .2 || y > n + .1) return;
+      const [hx, hy] = home(i);
+      if (Math.hypot(x - hx, y - hy) < .62) return lock(i);
+      ctx.note(0); ctx.tell(++miss[i] < 2 ? 'Ahí no encaja. Prueba en otro hueco.' : 'Mira, va donde se ilumina.');
+      if (miss[i] > 1) {
+        const h = document.createElement('div');
+        h.className = 'sitio'; h.style.cssText = `left:${(hx - .5) / n * 100}%;top:${(hy - .5) / TALL * 100}%;width:${100 / n}%;height:${100 / TALL}%`;
+        puz.append(h); setTimeout(() => h.remove(), 2200);
+      }
+    }
+    const where = e => { const r = base.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * n, (e.clientY - r.top) / r.height * TALL]; };
+    const alive = () => ctx.alive() && done.size < n * n;
+    puz.addEventListener('pointerdown', e => {
+      if (!alive()) return;
+      e.preventDefault();
+      const [x, y] = where(e), i = y > n ? slot[Math.max(0, Math.min(n - 1, Math.floor(x)))] : -1;
+      if (i >= 0) drags.forEach((d, id) => { if (d.i === i) drags.delete(id); }); // manda el último dedo
+      drags.set(e.pointerId, { i, x: e.clientX, y: e.clientY, far: false, was: sel === i });
+      try { puz.setPointerCapture(e.pointerId); } catch {}
+      if (i >= 0) { if (!miss[i]) puz.querySelectorAll('.sitio').forEach(h => h.remove()); pickUp(i); ctx.note(1); }
+    });
+    puz.addEventListener('pointermove', e => {
+      const d = drags.get(e.pointerId);
+      if (!d || d.i < 0) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.far && Math.hypot(dx, dy) < 12) return;
+      d.far = true; el[d.i].classList.add('va');
+      el[d.i].style.transform = `translate(-50%,-50%) translate(${dx}px,${dy - LIFT * base.clientWidth / n}px)`;
+    });
+    const back = i => { if (el[i]) { el[i].classList.remove('va'); el[i].style.transform = ''; } };
+    puz.addEventListener('pointerup', e => {
+      const d = drags.get(e.pointerId);
+      if (!d) return;
+      drags.delete(e.pointerId);
+      if (d.i >= 0) back(d.i);
+      if (!alive()) return;
+      const [x, y] = where(e);
+      if (d.i < 0) { if (sel >= 0) drop(sel, x, y); else if (y < n) ctx.tell('Coge primero una pieza de abajo.'); return; }
+      if (d.far) { const i = d.i; pickUp(-1); const c = base.clientWidth / n; return drop(i, slot.indexOf(i) + .5 + (e.clientX - d.x) / c, n + TRAY / 2 + .03 + (e.clientY - d.y) / c - LIFT); }
+      if (d.was) pickUp(-1); else ctx.tell('Ahora toca su hueco.');
+    });
+    puz.addEventListener('pointercancel', e => { const d = drags.get(e.pointerId); drags.delete(e.pointerId); if (d && d.i >= 0) back(d.i); });
+    fill();
+  }
+
   /* Laberinto: se arrastra al caballito o se usan las flechas, que lo llevan hasta el siguiente cruce */
   function laberinto(box, ctx) {
     const n = ctx.level < 30 ? 7 : ctx.level < 200 ? 8 : 9, m = maze(n, Math.random), U = 20, at = c => [(c % n) * U, Math.floor(c / n) * U];
@@ -1375,7 +1510,7 @@ const MINIS = (() => {
     svg.addEventListener('pointermove', e => { if (held) (e.getCoalescedEvents?.() || []).concat(e).forEach(touch); });
     for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { held = false; });
     ctx.steer = d => { // 0 arriba, 1 derecha, 2 abajo, 3 izquierda
-      if (!(m.open[dest] & (1 << d))) return ctx.tell('Por ahí hay pared, miarma.');
+      if (!(m.open[dest] & (1 << d))) return ctx.tell('Por ahí hay pared, chiquilla.');
       const way = [], step = [-n, 1, n, -1];
       let c = dest, dir = d;
       while (true) {
@@ -1486,13 +1621,14 @@ const MINIS = (() => {
   }
 
   return [
+    { id: 'rompecabezas', title: 'El rompecabezas', text: 'Arrastra cada pieza a su hueco. O toca la pieza y luego el hueco.', start: rompecabezas },
     { id: 'laberinto', title: 'El laberinto', text: 'Lleva al caballito hasta el corazón. Arrástralo con el deo o usa las flechas.', pad: true, start: laberinto },
     { id: 'trile', title: 'El trile', text: 'No le quites el ojo a la petazeta.', start: trile, moves: true },
     { id: 'compas', title: 'El compás', text: 'Repite los dibujos en el mismo orden.', start: compas },
     { id: 'memoria', title: 'Parejas a ciegas', text: 'Dale la vuelta a las cartas y junta los caballitos iguales.', start: memoria },
   ];
 })();
-const REVIVED = ['¡Ole tú! Otra vida pa ti.', '¡Eso es arte! Revives.', '¡Bastinazo! Vuelves a la mesa.', '¡No ni na! Has revivío.'];
+const REVIVED = ['¡Olé tú! Otra vida pa ti.', '¡Eso es arte! Revives.', '¡Bastinazo! Vuelves a la mesa.', '¡No ni na! Has revivío.'];
 
 // Partida, pantallas y guardado de Mahjong del Patio.
 {
@@ -1500,6 +1636,8 @@ const $ = id => document.getElementById(id), KEY = 'mahjong-del-patio', SLOTS = 
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, cards: {}, cardIn: 1, mimo: 0, pts: 0, best: {}, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false, lite: null }, game: null, park: {} };
+let cheer = 0;
+const praise = () => PRAISE[cheer++ % PRAISE.length];
 let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
 
 // Sueltos solo hacen falta tres: clavel, corazón y el caballito del laberinto
@@ -1626,9 +1764,9 @@ function drawHome() {
   $('miau').hidden = true;
   $('debt').hidden = !S.debts.length;
   $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosita a tu bebé' : `Le debes ${S.debts.length} cositas a tu bebé`;
-  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas ›` + (S.pts ? ` · ${num(S.pts)} de arte` : '');
+  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, chiquilla' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas ›` + (S.pts ? ` · ${num(S.pts)} de arte` : '');
   const g = S.game;
-  $('play').innerHTML = g ? `¡Sigue, miarma!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Arsa, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
+  $('play').innerHTML = g ? `¡Sigue, chiquilla!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Ea, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
   $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganao' : 'Uno nuevo ca día'}</small>`;
   const n = prizes(), v = cardsLeft();
   $('ver').textContent = 'versión ' + VERSION;
@@ -1766,7 +1904,7 @@ function tap(t) {
   if (!live().length) return win();
   refresh(); save();
   const n = g.tray.length, pl = pairsLeft();
-  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, miarma! Quedan ${pl}.` : '') : n === CAP ? '¡Ofú! Cuatro distintas.' : n === CAP - 1 ? noWay(live(), kinds()) ? 'Cuidaíto: no hay pareja a la vista. Baraja o deshaz.' : 'Cuidaíto: si la siguiente no hace pareja, pierdes.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
+  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, chiquilla! Quedan ${pl}.` : (g.tiles.length / 2 - pl) % 7 ? '' : praise()) : n === CAP ? '¡Ay, chiquilla! Cuatro distintas.' : n === CAP - 1 ? noWay(live(), kinds()) ? 'Cuidaíto: no hay pareja a la vista. Baraja o deshaz.' : 'Cuidaíto: si la siguiente no hace pareja, pierdes.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
   guide();
   if (n === CAP - 1 && noWay(live(), kinds())) {
     if (has('mix')) $('mix').classList.add('aviso');
@@ -1839,7 +1977,7 @@ function stuck() {
   const g = S.game;
   if (!g || $('game').hidden || document.querySelector('dialog[open]')) return;
   const n = pairsLeft(), box = $('stuck'), lost = isLost(kinds()), undo = has('undo') && g.undo.length > 0, way = !lost && (has('mix') || undo);
-  box.querySelector('h2').textContent = way ? 'No queda jugada' : '¡Ofú, has perdío!';
+  box.querySelector('h2').textContent = way ? 'No queda jugada' : '¡Ay, chiquilla, has perdío!';
   box.querySelector('[data-act=mix]').hidden = !way || !has('mix'); box.querySelector('[data-act=undo]').hidden = !way || !undo;
   box.querySelector('[data-act=revive]').hidden = way; box.querySelector('[data-act=close]').hidden = !way;
   if (!lost) $('stucktext').textContent = way ? 'Tienes tres distintas y ninguna de la mesa les hace pareja. No pasa na, tiene arreglo.' : 'Tienes tres distintas, ninguna de la mesa les hace pareja y ya no te quedan ayudas.';
@@ -1874,7 +2012,7 @@ function win() {
   const left = PRIZE - S.done.length % PRIZE;
   $('wingap').textContent = g.mode !== 'level' || prizes() >= PRIZES.length ? '' : left === 1 ? '¡Al próximo, algo del todo a 1\u00a0€!' : `Todo a 1\u00a0€: faltan ${left} niveles.`;
   $('winbar').hidden = !$('wingap').textContent; $('winbar').style.setProperty('--n', (S.done.length % PRIZE) / PRIZE);
-  $('winnote').firstChild.textContent = stars === 3 ? '¡Sin una sola ayuda! ' + any(CHEERS) : any(CHEERS);
+  $('winnote').firstChild.textContent = praise() + (stars === 3 ? ' Y sin una sola ayuda. ' : ' ') + any(CHEERS);
   score = [stars, total];
   if (prize) queue.push(() => showPrize(prize - 1, true));
   if (first) { if (--S.cardIn <= 0) { S.cardIn = EACH; const c = drawCard(); queue.push(() => showCard(c, true)); } save(); }
@@ -1965,7 +2103,7 @@ function drawThings() {
 }
 
 /* ---------- Favores a tu bebé ---------- */
-const ASK = { revive: 'Pa revivir…', hint: '¿Otra pista, miarma?', mix: '¿Otra vez a barajar?', undo: '¿Más deshacer?' };
+const ASK = { revive: 'Pa revivir…', hint: '¿Otra pista, chiquilla?', mix: '¿Otra vez a barajar?', undo: '¿Más deshacer?' };
 const GIFT = {
   revive: () => { S.game.used = (S.game.used || 0) + 2; deck(true); S.game.undo = []; if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
   hint: () => { S.game.aids.hint += 2; say('Ea, 2 pistas más pa ti.'); },
@@ -2001,9 +2139,9 @@ function gift(kind) {
 }
 
 /* ---------- Minijuegos para revivir ---------- */
-// Uno sí y uno no toca laberinto; entre medias, los demás por turnos
+// Primero rompecabezas, luego laberinto y luego otro de los demás, que van por turnos
 const minis = MINIS.filter(m => !(calm && m.moves));
-const nextMini = () => S.revs % 2 ? 1 + (S.revs - 1) / 2 % (minis.length - 1) : 0;
+const nextMini = () => S.revs % 3 < 2 ? S.revs % 3 : 2 + Math.floor(S.revs / 3) % (minis.length - 2);
 let which = 0, turn = 0, ctx = null;
 const endMini = () => { turn++; ctx = null; $('mini').classList.remove('mira'); if ($('mini').open) $('mini').close(); };
 function playMini(i) {
@@ -2262,7 +2400,7 @@ function rescue() {
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
 let falls = 0, fault = '';
-const VERSION = 'c4c9d0e1', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+const VERSION = 'b770af9a', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
 function recover(why) {
   fault = String(why).slice(0, 90);
   if (++falls > 5) return;
