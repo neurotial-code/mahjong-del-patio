@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mahjong del Patio</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="description" content="Solitario de mahjong gratis y sin anuncios. Hecho con mucho cariño por tu bebé.">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Mahjong del Patio">
@@ -24,9 +24,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overscroll-behavior:none}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body,button{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body,button,dialog{touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--az);color:var(--tinta);font:18px/1.45 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:4px solid var(--sol);outline-offset:2px}
 h1,h2,p{margin:0}
 h2{font:400 32px/1.1 var(--t);text-wrap:balance}
@@ -66,10 +66,11 @@ svg{display:block}
 .menu{width:min(100%,520px);display:grid;grid-template-columns:repeat(20,minmax(0,1fr));column-gap:0;row-gap:12px;margin-inline:-5px}
 .menu .btn{margin-inline:5px;grid-column:span 6;padding-inline:4px}
 .menu #today,.menu #pick,.menu #cards,.menu #things,.menu #how,.menu #set{grid-column:span 10}.menu #how,.menu #set{min-height:46px}.menu #cards{background:linear-gradient(#fff3f6,#ffd3de);border-color:#ef6fa3}
-.menu #play,.menu #debt{grid-column:1/-1}
+.menu #play{grid-column:1/-1}
 .menu .btn:not(.go){border:3px solid #7fa8e6;background:linear-gradient(#fff,#e7eefb);box-shadow:inset 0 0 0 2px #fff,0 5px 0 #0f2f6c}
-.menu #debt{background:linear-gradient(#ffe3ea,#ffc9d6)!important;border-color:#d42a41!important}
+#debt{background:linear-gradient(#ffe3ea,#ffc9d6)!important;border-color:#d42a41!important}
 .firma{display:flex;white-space:nowrap;justify-content:center;align-items:center;gap:0 8px;color:#fff;font:400 clamp(16px,4.900vw,21px)/1.25 var(--t);text-align:center;padding-top:4px}
+#ver{font-size:12px;line-height:1;color:#fff;opacity:.55;margin:-4px 0 -8px}
 .cor{width:22px;height:22px;flex:none;color:#ff6b81;animation:latido 1.100s ease-in-out infinite}
 @keyframes latido{0%,60%,100%{transform:none}20%{transform:scale(1.250)}40%{transform:scale(1.050)}}
 .btn{min-height:58px;padding:9px 16px;border-radius:14px;background:#fff;color:var(--tinta);font-weight:700;font-size:19px;line-height:1.15;box-shadow:0 5px 0 #b9c8e2;text-align:center}
@@ -142,7 +143,7 @@ svg{display:block}
 .ayudas svg{width:28px;height:28px;fill:none;stroke:var(--rojo);stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
 .ayudas .aviso{background:var(--sol);animation:late .7s ease-in-out infinite alternate}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
-@media(min-width:760px){.ayudas{grid-template-columns:repeat(3,190px)}#pots{grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,820px)}.pared>.f2{display:block}.menu{width:min(100%,860px)}.menu{grid-template-columns:repeat(24,minmax(0,1fr))}.menu .btn:not(#play,#debt){grid-column:span 4}.menu #how,.menu #set{min-height:58px}}
+@media(min-width:760px){.ayudas{grid-template-columns:repeat(3,190px)}#pots{grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,820px)}.pared>.f2{display:block}.menu{width:min(100%,860px)}.menu{grid-template-columns:repeat(24,minmax(0,1fr))}.menu .btn:not(#play){grid-column:span 4}.menu #how,.menu #set{min-height:58px}}
 @media(min-width:1200px) and (min-height:640px){.pared>.ventana{display:block;left:3.500%;bottom:36px;width:150px}.pared>.puerta{display:block;right:3.500%;bottom:0;width:150px}#gato{margin-right:17%}#miau{right:calc(17% + 108px)}}
 @media(orientation:landscape) and (max-height:540px){
  #game{grid-template:auto auto minmax(0,1fr)/160px minmax(0,1fr) 130px}#game::before{content:"";grid-area:1/1/4/2;background:var(--bar)}.montes{bottom:0!important}
@@ -281,10 +282,12 @@ dialog .btn{width:100%}
  .tejas{height:34px;background-size:auto 34px}.rotulo{font-size:31px;padding:11px 20px 12px}.pared{gap:3px;padding-top:6px}
  #pots{grid-template-columns:repeat(9,minmax(0,1fr));gap:2px}#gato{width:78px}#miau{right:calc(6% + 80px)}.cuenta{font-size:17px}
  .cenefa{height:22px}.zocalo{gap:8px;padding-bottom:10px}.menu{row-gap:9px}.menu .btn{min-height:52px;font-size:17px;padding:5px 6px}.menu .btn small{font-size:15px;margin-top:1px}.menu .go{min-height:62px;font-size:23px}.firma{font-size:17px;gap:0 6px;flex-wrap:nowrap;white-space:nowrap;padding-top:1px}.cor{width:18px;height:18px}
- dialog>div{padding:18px 16px;gap:11px}dialog .btn{min-height:52px}dialog .go{font-size:22px}.beso{width:96px}h2{font-size:28px}#mini>div{gap:8px;padding-block:13px 16px}#minibox{width:min(100%,40vh)}#minitxt{line-height:1.25;font-size:17px}.dos .btn,#minipad .btn{min-height:46px}}
+ dialog>div{padding:18px 16px;gap:11px}dialog .btn{min-height:52px}dialog .go{font-size:22px}.beso{width:96px}h2{font-size:28px}#mini>div{gap:8px;padding-block:13px 16px}#minibox{width:min(100%,37vh)}#minitxt{line-height:1.25;font-size:17px}.dos .btn,#minipad .btn{min-height:46px}}
 .lite .pt{display:none}.lite :is(.farol,.cola,.cor,.meta,.beso,.saluda),.lite #prize::before,.lite #premiodib::before{animation:none!important}.lite .astro{box-shadow:none}.lite .t i{transition:none}
-/* El juego decide qué es un toque; solo las listas se desplazan */
-#game,#game *,.btn,.chico,#gato,#hops button,#mini button{touch-action:none}#lista button,#bazar *,#vales *,summary,.sw{touch-action:pan-y}
+/* Nada se amplía con dos dedos. La mesa no se mueve; portada y cuadros solo suben y bajan, también arrastrando desde un botón */
+#game,#game *,.lab,.lab *{touch-action:none}
+.t.ida{visibility:hidden;pointer-events:none}
+@media(orientation:portrait) and (max-height:600px){#pots{display:none}#gato{width:64px}#minibox{width:min(100%,33vh)}#minitxt{font-size:16px}.menu{row-gap:7px}.menu .btn{min-height:48px}.menu .go{min-height:56px}h2{font-size:25px}dialog>div{padding:14px 14px;gap:8px}dialog .btn{min-height:46px}.firma{font-size:15px}.dos .btn,#minipad .btn{min-height:42px}#minisay{min-height:20px;font-size:16px}#prize{width:52px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -310,9 +313,9 @@ dialog .btn{width:100%}
       <button class="btn" id="things" data-act="things"></button>
       <button class="btn" id="how" data-act="help">Cómo se juega</button>
       <button class="btn" id="set" data-act="settings">Ajustes</button>
-      <button class="btn" id="debt" data-act="debts" hidden></button>
     </div>
     <p class="firma">Hecho con mucho cariño por tu bebé <span id="cor"></span></p>
+    <p id="ver" aria-hidden="true"></p>
   </div>
 </main>
 
@@ -405,6 +408,7 @@ dialog .btn{width:100%}
   <h2>Mis premios</h2>
   <p id="valestxt"></p>
   <div id="vales"></div>
+  <button class="btn" id="debt" data-act="debts" hidden></button>
   <p style="font-size:16px">Ca tres tableros nuevos que ganas, una tarjeta.</p>
   <button class="btn go listo" data-act="close">Cerrar</button>
 </div></dialog>
@@ -1545,6 +1549,7 @@ function drawHome() {
   $('play').innerHTML = g ? `¡Sigue, miarma!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Arsa, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
   $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganao' : 'Uno nuevo ca día'}</small>`;
   const n = prizes(), v = cardsLeft();
+  $('ver').textContent = 'versión ' + VERSION;
   $('cards').innerHTML = `Mis premios<small>${v ? v === 1 ? '1 tarjeta pa gastar' : v + ' tarjetas pa gastar' : 'Besos, abrazos…'}</small>`;
   $('things').innerHTML = `Colecciones<small>${n ? n === 1 ? '1 tontería' : n + ' tonterías' : 'Todo a 1 €'}</small>`;
 }
@@ -1650,7 +1655,7 @@ function tap(t) {
   remember();
   const from = e.getBoundingClientRect(), mate = hold().find(x => x.k === t.k);
   let news = '';
-  e.remove(); els.delete(t.id);
+  e.classList.add('ida'); setTimeout(() => e.remove(), 300); els.delete(t.id); // no se borra con el dedo aún encima
   if (mate) {
     g.tray = g.tray.filter(id => id !== mate.id);
     t.g = mate.g = 1; g.run++;
@@ -2020,6 +2025,7 @@ document.addEventListener('click', e => {
 // Con el dedo no se usa: las fichas responden al apoyarlo y los botones al levantarlo, cada dedo por su cuenta.
 const presses = new Map();
 let ate = { x: 0, y: 0, t: -1e9 }, lastTile = { x: 0, y: 0, t: -1e9 };
+const scrolls = b => (b.closest('dialog')?.scrollTop || 0) + scrollY;
 const apart = (a, e) => Math.hypot(a.x - e.clientX, a.y - e.clientY);
 document.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') return;
@@ -2027,7 +2033,7 @@ document.addEventListener('pointerdown', e => {
   if (!b || b.disabled) return;
   const now = performance.now();
   presses.clear(); // manda el último dedo: el pulgar que sujeta el móvil encima de un botón no cuenta
-  if (!b.matches('#board .t')) return void presses.set(e.pointerId, { b, x: e.clientX, y: e.clientY });
+  if (!b.matches('#board .t')) return void presses.set(e.pointerId, { b, x: e.clientX, y: e.clientY, s: scrolls(b) });
   presses.set(e.pointerId, { b: null });
   ate = { x: e.clientX, y: e.clientY, t: now };
   // Un doble toque sin querer no se lleva también la ficha de debajo
@@ -2043,7 +2049,26 @@ document.addEventListener('pointerup', e => {
   ate = { x: e.clientX, y: e.clientY, t: performance.now() };
   p.b.click();
 });
-document.addEventListener('pointercancel', e => presses.delete(e.pointerId)); // era un desplazamiento de la lista
+// El navegador cree que es un arrastre. Se espera a que se levante el dedo: si nada se ha movido, era un toque
+let doubt = null;
+document.addEventListener('pointercancel', e => { const p = presses.get(e.pointerId); presses.delete(e.pointerId); doubt = p && p.b ? p : null; });
+document.addEventListener('touchend', e => {
+  const p = doubt, f = e.changedTouches[0];
+  doubt = null;
+  if (!p || !f || !p.b.isConnected || p.b.disabled || apart(p, f) > (Math.abs(scrolls(p.b) - p.s) > 3 ? 28 : 45)) return; // hasta 28 px es un dedo que tiembla
+  ate = { x: f.clientX, y: f.clientY, t: performance.now() };
+  p.b.click();
+}, { passive: true });
+// Sin ampliar con dos dedos, tampoco en iPhone. Si aun así queda ampliada, se devuelve a su tamaño
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+function unzoom() {
+  if (!window.visualViewport || visualViewport.scale < 1.02) return;
+  const m = document.querySelector('meta[name=viewport]'), c = m.content;
+  m.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1';
+  setTimeout(() => { m.content = c; }, 60);
+}
+window.visualViewport?.addEventListener('resize', () => setTimeout(unzoom, 250));
 // El click que manda después el navegador ya está atendido
 document.addEventListener('click', e => {
   const finger = e.pointerType === 'touch' && e.target.closest?.('#board .t');
@@ -2059,7 +2084,8 @@ $('mini').addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowRight',
 $('reto').addEventListener('cancel', e => { e.preventDefault(); if (!$('reto').classList.contains('mira')) acts.nope(); });
 // iPhone solo deja sonar al levantar el dedo; se reintenta en cada toque por si una llamada lo cortó
 for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { if (S.opt.sfx || S.opt.music) Sound.unlock(); }, { passive: true, capture: true });
-document.addEventListener('visibilitychange', () => { Sound.sleep(document.hidden); if (!document.hidden) setTimeout(rescue, 300); });
+document.addEventListener('visibilitychange', () => { Sound.sleep(document.hidden); if (!document.hidden) setTimeout(rescue, 300); if (!document.hidden) { presses.clear(); unzoom(); layout(); setTimeout(renew, 400); } });
+addEventListener('pageshow', e => { if (e.persisted) { presses.clear(); unzoom(); rescue(); renew(); } });
 $('wrap').addEventListener('click', () => { if (S.game && isLost(kinds())) stuck(); });
 for (const k of ['sfx', 'music', 'dim', 'hard', 'patio', 'lite']) $('o-' + k).onchange = e => { S.opt[k] = e.target.checked; applyOpt(); save(); };
 function applyOpt() { Sound.on = S.opt.sfx; Sound.setMusic(S.opt.music); $('board').className = S.opt.dim ? 'dim' : ''; document.body.classList.toggle('lite', lite()); }
@@ -2128,7 +2154,7 @@ function rescue() {
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
 let falls = 0, fault = '';
-const VERSION = 'aa6a7518', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+const VERSION = '47622a91', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
 function recover(why) {
   fault = String(why).slice(0, 90);
   if (++falls > 5) return;
@@ -2139,6 +2165,19 @@ function recover(why) {
 }
 addEventListener('error', e => { if (e.error) recover(e.message + ' :' + e.lineno); });
 addEventListener('unhandledrejection', e => { if (e.reason instanceof Error) recover(e.reason.message); });
+
+/* ---------- Versión nueva ---------- */
+// Si el juego lleva días abierto en el móvil, se pone al día solo al volver a él. La partida está guardada
+let asked = 0;
+function renew() {
+  if (!/^https/.test(location.protocol) || Date.now() - asked < 60000) return;
+  asked = Date.now();
+  fetch('version.json?' + asked, { cache: 'no-store' }).then(r => r.json()).then(j => {
+    if (!j.v || j.v === VERSION) return;
+    try { if (sessionStorage.getItem('puesta') === j.v) return; sessionStorage.setItem('puesta', j.v); } catch { return; }
+    save(); location.replace(location.pathname + '?n=' + asked);
+  }).catch(() => {});
+}
 
 /* ---------- Arranque ---------- */
 $('scene').innerHTML = SCENE; $('kiss').innerHTML = KISS; $('cor').innerHTML = heart;
@@ -2158,6 +2197,7 @@ function start(d) {
   if (S.opt.lite === null && (navigator.deviceMemory <= 3 || navigator.hardwareConcurrency <= 4)) S.opt.lite = true; // móviles justos
   applyOpt(); show('home');
   window.arrancado = true;
+  setTimeout(renew, 2500); unzoom();
   if (S.opt.sfx || S.opt.music) setTimeout(() => Sound.warm(), 350);
 }
 const hot = window.claude?.hot;
