@@ -103,7 +103,7 @@ svg{display:block}
 .hueco{width:var(--w);height:calc(var(--w)*1.3);border-radius:calc(var(--w)*.15);background:#5f0d1a;box-shadow:inset 0 4px 6px #2a0308,0 1px 0 #ef6a6a}
 #tray .t{transition:left .18s;transform-origin:0 0;z-index:1}
 #tray .t i{box-shadow:inset 0 0 0 1px #d8d3c2,inset 0 2px 0 1px #fff,0 calc(var(--d)*.45) 0 #ddd7c4,0 var(--d) 0 var(--lomo)}
-#tray.llena{border-color:#fff;box-shadow:0 0 0 6px var(--sol),0 16px 16px #00000059}#tray.shake{animation:tiembla .3s}
+#tray.llena{border-color:#fff;box-shadow:0 0 0 5px var(--sol)}#tray.perdida{border-color:#fff;box-shadow:0 0 0 6px #ff3b52;filter:saturate(.6)}#tray.shake{animation:tiembla .3s}
 #d3{--w:27px;--fh:31px;--d:4px}
 #wrap{position:relative;isolation:isolate;margin:6px 3px}
 #board{position:absolute;inset:0}
@@ -324,11 +324,9 @@ dialog .btn{width:100%}
 </div></dialog>
 
 <dialog id="stuck"><div>
-  <h2>Ofú, la bandeja está llena</h2>
+  <h2>¡Ofú, has perdío!</h2>
   <p id="stucktext"></p>
   <button class="btn go" data-act="revive">Revivir<small>Si te pasas un jueguecito</small></button>
-  <button class="btn" data-act="mix">Barajar</button>
-  <button class="btn" data-act="undo">Deshacer</button>
   <button class="btn" data-act="again">Empezar otra vez</button>
   <button class="btn" data-act="home">Salir a la portada</button>
 </div></dialog>
@@ -384,9 +382,9 @@ dialog .btn{width:100%}
   <h2>Cómo se juega</h2>
   <div class="paso"><div class="demo" id="d1"></div><p><b>Toca una ficha</b> y sube a la bandeja. Toca otra igual y se van las dos, ea. Seguidas valen más.</p></div>
   <div class="paso"><div class="demo" id="d2"></div><p><b>Tienen que estar libres:</b> sin otra encima y con un lao despejao. Las que no se pueden tocar están oscuras. El color del canto dice en qué piso está ca una.</p></div>
-  <div class="paso"><div class="demo" id="d3"></div><p><b>En la bandeja caben cuatro.</b> Si se llena y no hay pareja, no pasa na: baraja, deshaz o revive pasándote un laberinto o un jueguecito.</p></div>
+  <div class="paso"><div class="demo" id="d3"></div><p><b>Cuatro distintas y pierdes.</b> Cuando queden tres en la bandeja, busca pareja, baraja o deshaz. Si pierdes, revives pasándote un jueguecito.</p></div>
   <p><b>Ca seis parejas</b> se llena el bote de la bandeja y te cae un regalito. Si acabas sin ayudas, te llevas tres claveles.</p>
-  <p>Ca tablero limpio es una maceta pa tu patio, y ca 25 niveles te llevas una tontería del todo a 1 €. No hay prisa ni vidas. En modo difícil las ayudas están contás; se quita en Ajustes. Si se acaban, un beso a Ylay lo arregla.</p>
+  <p>Ca tablero limpio es una maceta pa tu patio, y ca 25 niveles te llevas una tontería del todo a 1 €. No hay prisa. En modo difícil las ayudas están contás; se quita en Ajustes. Si se acaban, un beso a Ylay lo arregla.</p>
   <button class="btn go listo" data-act="close">Enterao, ¡al lío!</button>
 </div></dialog>
 
@@ -594,7 +592,7 @@ function newTiles(board, mirror, seed, level, groups, hard) {
   const pool = mixKinds(groups, r).slice(0, distinct);
   const kinds = Array.from({ length: pairs }, (_, i) => pool[i % distinct]);
   tiles.forEach((t, i) => { t.id = i; });
-  if (hard) dealHard(tiles, kinds, r, level < 2 ? 2 : level < 8 ? 3 : 4, Math.min(1, .5 + level * .06));
+  if (hard) dealHard(tiles, kinds, r, level < 5 ? 2 : 3, Math.min(1, .5 + level * .06));
   else if (!deal(tiles, kinds, r)) throw new Error('sin solución: ' + board);
   return tiles;
 }
@@ -612,17 +610,19 @@ function reshuffle(live, r, width) {
   return true;
 }
 
-// Bandeja: caben CAP fichas; dos iguales se van. Llena, solo admite una pareja de las que tiene.
+// Bandeja: caben CAP fichas; dos iguales se van. Si se llena con CAP distintas, se pierde.
+// Por eso solo se pueden tener CAP - 1 sin pareja: canTake dice si coger una ficha no hace perder.
 const CAP = 4;
-const canTake = (t, hold) => hold.includes(t.k) || hold.length < CAP;
-const isStuck = (board, hold) => board.length > 0 && !freeOf(board).some(t => canTake(t, hold));
+const canTake = (t, hold) => hold.includes(t.k) || hold.length < CAP - 1;
+const isLost = hold => hold.length >= CAP;
+const noWay = (board, hold) => board.length > 0 && !freeOf(board).some(t => canTake(t, hold)); // cualquier ficha haría perder
 
 // Pista: lista de fichas que conviene tocar ahora (una o dos). Busca un camino que gane.
 function bestMove(board, hold, r, tries = 60) {
   const options = (cur, h) => {
     const f = freeOf(cur), m = f.filter(t => h.includes(t.k));
     if (m.length) return m.map(t => [t]);
-    if (h.length >= CAP) return [];
+    if (h.length >= CAP - 1) return [];
     const p = pairsOf(cur);
     return p.length ? p : f.map(t => [t]);
   };
@@ -672,7 +672,7 @@ function mazeWay(m, a, b) {
   for (let c = b; c !== a && c !== undefined; c = from.get(c)) out.unshift(c);
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { COLS, ROWS_MAX, BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isStuck, newTiles, reshuffle, bestMove, maze, mazeWay };
+if (typeof module !== 'undefined') module.exports = { COLS, ROWS_MAX, BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isLost, noWay, newTiles, reshuffle, bestMove, maze, mazeWay };
 
 // Los dibujos de las fichas ya convertidos en imagen (se generan a partir de art.js y fichas.js). Así el móvil no tiene que calcularlos.
 const PICS = {
@@ -1102,6 +1102,7 @@ const Sound = (() => {
       if (!this.on || !start()) return;
       // pick: cuantas más fichas en la bandeja, más agudo. match: cada pareja de la racha sube un peldaño
       if (name === 'pick') { knock(560 + 110 * n, .55); bell(note(9 + n), .01, .1, .3); }
+      if (name === 'lose') { [7, 6, 5, 3].forEach((d, i) => pluck(note(d), i * .2, .9)); thump(.8, .9); gong(ctx.currentTime + .8, .3, fx); }
       if (name === 'tap') knock(900, .16, .04);
       if (name === 'tick') knock(1500 + 30 * n, .14, .03);
       if (name === 'star') { bell(note(10 + n * 2), 0, .4); bell(note(12 + n * 2), .07, .3); thump(0, .4); }
@@ -1148,6 +1149,7 @@ const NOPE = {
   tapada: ['Ofú, esa tiene otra encima.', 'Quieto parao, que está tapá.', 'Esa no, miarma: tiene otra encima.'],
   encajada: ['Esa está encajá por los dos laos.', 'No sale: tiene vecinas a los dos laos.'],
 };
+const LOSES = ['Esta la has perdío, miarma.', 'Hoy no era tu día. O sí, si revives.', 'Eso le pasa hasta a los mejores.', 'El gato no ha visto na.', 'Ylay dice que otra y ya está.'];
 
 // Colecciones: las tonterías del todo a 1 € (una cada PRIZE niveles superados) y los cromos de las fichas.
 const PRIZE = 25, CROMO = 5; // CROMO: parejas de una ficha que hacen falta para ganar su cromo
@@ -1407,7 +1409,7 @@ function adopt(d) {
     S.game.tiles.forEach(t => { t.k = to[t.k]; });
     S.game.undo.forEach(u => u[0].forEach(t => { t[3] = to[t[3]]; }));
   }
-  [S.game, S.park.level, S.park.hoy].forEach(g => { plain(g); refit(g); });
+  [S.game, S.park.level, S.park.hoy].forEach(g => { plain(g); refit(g); fresher(g); });
 }
 // Partidas de cuando había fichas de letras chinas: cada una pasa a ser otra que no esté ya en la mesa
 function plain(g) {
@@ -1432,6 +1434,15 @@ function refit(g) {
   g.W = max('x') + 2; g.H = max('y') + 2; g.Z = max('z');
 }
 
+// Partidas de cuando llenar la bandeja no era perder: si estaba llena, las fichas vuelven a la mesa
+function fresher(g) {
+  if (!g || g.rules === 2) return;
+  g.rules = 2;
+  if (!isLost(g.tray)) return;
+  g.tray.forEach(id => { g.tiles[id].g = 0; }); g.tray = []; g.undo = [];
+  reshuffle(g.tiles.filter(t => !t.g), Math.random, g.W);
+}
+
 /* ---------- Partidas ---------- */
 const dayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 // t.g: 0 en la mesa, 1 fuera, 2 en la bandeja
@@ -1443,12 +1454,12 @@ const pairsLeft = () => (live().length + S.game.tray.length) / 2;
 function begin(mode, b, mir, seed, level) {
   const hard = S.opt.hard, tiles = newTiles(b, mir, seed, level, S.opt.patio ? [PATIO, GROUPS[2]] : GROUPS, hard).map(t => ({ ...t, g: 0 }));
   const max = k => Math.max(...tiles.map(t => t[k]));
-  S.game = { mode, b, mir, seed, level, tiles, W: max('x') + 2, H: max('y') + 2, Z: max('z'), tray: [], undo: [], run: 0, pts: 0, jar: 0, used: 0, aids: hard ? { hint: 3, mix: 2, undo: 5 } : null };
+  S.game = { mode, b, mir, seed, level, tiles, W: max('x') + 2, H: max('y') + 2, Z: max('z'), rules: 2, tray: [], undo: [], run: 0, pts: 0, jar: 0, used: 0, aids: hard ? { hint: 3, mix: 2, undo: 5 } : null };
   save(); show('game', true);
 }
 // El nivel y el tablero de hoy se guardan por separado: empezar uno no borra el otro a medias
 const setAside = mode => { if (S.game && S.game.mode !== mode) S.park[S.game.mode] = S.game; };
-const enter = () => { show('game'); if (isStuck(live(), kinds())) stuck(); };
+const enter = () => { show('game'); if (isLost(kinds())) stuck(); };
 function resume(mode) { setAside(mode); S.game = S.park[mode]; delete S.park[mode]; save(); enter(); }
 function playLevel(n) {
   if (n > LEVELS) return acts.boards();
@@ -1555,10 +1566,10 @@ function layout() {
   drawTray();
 }
 function refresh() {
-  const l = live(), ks = kinds();
+  const l = live();
   l.forEach(t => {
     const e = els.get(t.id), st = stateOf(t, l);
-    e.classList.toggle('no', st !== 'libre' || !canTake(t, ks)); e.classList.remove('hint');
+    e.classList.toggle('no', st !== 'libre'); e.classList.remove('hint');
     e.setAttribute('aria-label', `${cap(MOTIFS[t.k][0])}, ${st}`);
   });
   const n = pairsLeft();
@@ -1582,7 +1593,7 @@ const say = t => { $('say').textContent = t; };
 
 function tap(t) {
   if (t.g || !S.game) return;
-  if (isStuck(live(), kinds())) return stuck(); // si se cerró el aviso con «atrás», vuelve a salir
+  if (isLost(kinds())) return stuck(); // si se cerró el aviso con «atrás», vuelve a salir
   const g = S.game, st = stateOf(t, live()), e = els.get(t.id), no = msg => { shake(e); Sound.play('no'); say(msg); };
   if (st === 'tapada') {
     const over = live().filter(b => b.z > t.z && near(b, t)).map(b => els.get(b.id)); // señala las que la tapan
@@ -1590,7 +1601,6 @@ function tap(t) {
     return no(any(NOPE.tapada));
   }
   if (st === 'encajada') return no(any(NOPE.encajada));
-  if (!canTake(t, kinds())) { shake($('tray')); return no('No cabe: toca una igual a las de arriba.'); }
   remember();
   const from = e.getBoundingClientRect(), mate = hold().find(x => x.k === t.k);
   let news = '';
@@ -1620,9 +1630,10 @@ function tap(t) {
   if (!live().length) return win();
   refresh(); save();
   const n = g.tray.length, pl = pairsLeft();
-  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, miarma! Quedan ${pl}.` : '') : n === CAP ? 'Está hasta arriba: toca una igual.' : n === CAP - 1 ? 'Cuidaíto, que queda un hueco na más.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
+  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, miarma! Quedan ${pl}.` : '') : n === CAP ? '¡Ofú! Cuatro distintas.' : n === CAP - 1 ? noWay(live(), kinds()) ? 'Cuidaíto: no hay pareja a la vista. Baraja o deshaz.' : 'Cuidaíto: si la siguiente no hace pareja, pierdes.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
   guide();
-  if (isStuck(live(), kinds())) setTimeout(() => { if (S.game === g && isStuck(live(), kinds())) stuck(); }, 650);
+  if (n === CAP - 1 && noWay(live(), kinds()) && has('mix')) $('mix').classList.add('aviso');
+  if (isLost(kinds())) { shake($('tray')); setTimeout(() => { if (S.game === g && isLost(kinds())) { Sound.play('lose'); buzz([60, 60, 120]); stuck(); } }, 650); }
 }
 const shake = e => { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); };
 const snap = () => [S.game.tiles.map(t => [t.x, t.y, t.z, t.k, t.g, t.s]), S.game.tray.slice(), S.game.pts || 0];
@@ -1675,21 +1686,20 @@ function drawTray() {
     s.left = holes[i].offsetLeft + 'px'; s.top = holes[i].offsetTop + 'px';
   });
   $('bote').style.setProperty('--n', (S.game.jar || 0) / JAR);
-  $('tray').classList.toggle('llena', list.length >= CAP);
+  $('tray').classList.toggle('llena', list.length === CAP - 1); $('tray').classList.toggle('perdida', list.length >= CAP);
   $('tray').setAttribute('aria-label', `Bandeja, ${list.length} de ${CAP}: ${list.map(t => MOTIFS[t.k][0]).join(', ') || 'vacía'}`);
 }
 function fly(e, from) {
   const r = e.getBoundingClientRect();
   if (!calm) e.animate([{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px) scale(${from.width / r.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.7,.3,1)' });
 }
+// Bandeja llena con cuatro distintas: se ha perdido
 function stuck() {
-  const mix = has('mix'), undo = has('undo') && S.game.undo.length > 0;
-  say('Bandeja llena y sin pareja. Ofú.');
-  $('mix').classList.toggle('aviso', mix);
-  $('stuck').querySelector('[data-act=mix]').hidden = !mix;
-  $('stuck').querySelector('[data-act=undo]').hidden = !undo;
-  $('stucktext').textContent = 'No hay ninguna ficha libre igual a las cuatro de arriba. ' + (mix ? 'No pasa na: baraja o revive.' : 'No pasa na: revive y sigue donde estabas.');
-  if (!document.querySelector('dialog[open]') && !$('game').hidden) $('stuck').showModal();
+  const g = S.game;
+  if (!g || $('game').hidden || document.querySelector('dialog[open]')) return;
+  const n = pairsLeft();
+  $('stucktext').textContent = `Se ha llenao la bandeja con cuatro fichas distintas. ${n <= 6 ? `¡Y mira que te quedaban solo ${n} parejas!` : any(LOSES)}`;
+  $('stuck').showModal();
 }
 function win() {
   const g = S.game;
@@ -1775,7 +1785,7 @@ function drawThings() {
 /* ---------- Favores a Ylay ---------- */
 const ASK = { revive: 'Pa revivir…', hint: '¿Otra pista, miarma?', mix: '¿Otra vez a barajar?', undo: '¿Más deshacer?' };
 const GIFT = {
-  revive: () => { S.game.used = (S.game.used || 0) + 2; deck(); if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
+  revive: () => { S.game.used = (S.game.used || 0) + 2; deck(); S.game.undo = []; if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
   hint: () => { S.game.aids.hint += 2; say('Ea, 2 pistas más pa ti.'); },
   mix: () => { S.game.aids.mix++; say('Ea, puedes barajar otra vez.'); },
   undo: () => { S.game.aids.undo += 3; say('Ea, puedes deshacer 3 veces más.'); },
@@ -1871,6 +1881,7 @@ const acts = {
   undo: () => {
     const g = S.game;
     if (!g || !g.undo.length) return;
+    if (isLost(kinds())) return stuck();
     if (!has('undo')) return ask('undo');
     spend('undo');
     const prev = g.undo.pop();
@@ -1881,16 +1892,17 @@ const acts = {
   hint: () => {
     if (!S.game) return;
     if (document.querySelector('.t.hint')) return;
-    if (isStuck(live(), kinds())) return stuck();
+    if (isLost(kinds())) return stuck();
     if (!has('hint')) return ask('hint');
     const ks = kinds(), p = bestMove(live(), ks, Math.random);
-    if (!p) return stuck();
+    if (!p) { if (has('mix')) $('mix').classList.add('aviso'); return say('No hay pareja que valga: baraja o deshaz.'); }
     spend('hint'); S.game.run = 0; refresh(); save();
     p.forEach(t => els.get(t.id).classList.add('hint'));
     Sound.play('hint'); say((p[1] ? 'Prueba con estas dos: ' : ks.includes(p[0].k) ? 'Hace pareja con la de arriba: ' : 'Sube esta a la bandeja: ') + MOTIFS[p[0].k][0] + '.');
   },
   mix: () => {
     if (!S.game) return;
+    if (isLost(kinds())) return stuck();
     if (!has('mix')) return ask('mix');
     spend('mix'); deck(); say('Ea, to barajao.'); save();
   },
@@ -1898,11 +1910,11 @@ const acts = {
   othermini: () => playMini((which + 1) % minis.length),
   steer: e => ctx?.steer?.(+e.dataset.d),
   kissmini: () => { endMini(); ask('revive'); },
-  leavemini: () => { endMini(); if (S.game && isStuck(live(), kinds())) stuck(); },
+  leavemini: () => { endMini(); if (S.game && isLost(kinds())) stuck(); },
   did: () => grant(['Preguntándole a Ylay…', any(VERDICTS)], 1500),
   owe: () => { S.debts.push(favor); grant(['Apuntao en la libreta…', 'Que Ylay no se olvida, ¿eh?'], 900); },
   swap: () => pickFavor(-1),
-  nope: () => { $('reto').close(); if (S.game && isStuck(live(), kinds())) stuck(); },
+  nope: () => { $('reto').close(); if (S.game && isLost(kinds())) stuck(); },
   things: () => { drawThings(); $('colec').showModal(); $('colec').scrollTop = 0; },
   toy: e => showPrize(+e.dataset.i, false),
   bag: () => { $('premio').close(); if (fresh) { fresh = false; if (!$('game').hidden) openWin(); } },
@@ -1922,7 +1934,7 @@ $('reto').addEventListener('cancel', e => { e.preventDefault(); if (!$('reto').c
 // iPhone solo deja sonar al levantar el dedo; se reintenta en cada toque por si una llamada lo cortó
 for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { if (S.opt.sfx || S.opt.music) Sound.unlock(); }, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { Sound.sleep(document.hidden); if (!document.hidden) setTimeout(rescue, 300); });
-$('wrap').addEventListener('click', () => { if (S.game && isStuck(live(), kinds())) stuck(); });
+$('wrap').addEventListener('click', () => { if (S.game && isLost(kinds())) stuck(); });
 for (const k of ['sfx', 'music', 'dim', 'hard', 'patio', 'lite']) $('o-' + k).onchange = e => { S.opt[k] = e.target.checked; applyOpt(); save(); };
 function applyOpt() { Sound.on = S.opt.sfx; Sound.setMusic(S.opt.music); $('board').className = S.opt.dim ? 'dim' : ''; document.body.classList.toggle('lite', lite()); }
 
@@ -1982,7 +1994,7 @@ function ole(text) {
 function rescue() {
   if ($('game').hidden || winning || document.querySelector('dialog[open]')) return;
   if (S.game) { // bandeja llena sin salida: deja mirar la mesa un momento y vuelve a preguntar
-    if (isStuck(live(), kinds())) { say('No queda jugada: toca la mesa y te ayudo.'); setTimeout(() => { if (S.game && isStuck(live(), kinds())) stuck(); }, 3500); }
+    if (isLost(kinds())) { setTimeout(() => { if (S.game && isLost(kinds())) stuck(); }, 1500); }
     return;
   }
   if (fresh) { fresh = false; openWin(); } else show('home');
@@ -1990,7 +2002,7 @@ function rescue() {
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
 let falls = 0, fault = '';
-const VERSION = '80a41249', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+const VERSION = '8bc217da', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
 function recover(why) {
   fault = String(why).slice(0, 90);
   if (++falls > 5) return;
