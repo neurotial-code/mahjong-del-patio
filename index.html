@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <title>Mahjong del Patio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Solitario de mahjong gratis y sin anuncios. Hecho con mucho cariño por Ylay.">
+<meta name="description" content="Solitario de mahjong gratis y sin anuncios. Hecho con mucho cariño por tu bebé.">
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Mahjong del Patio">
-<meta property="og:description" content="500 niveles, sin anuncios. Hecho con mucho cariño por Ylay.">
+<meta property="og:description" content="500 niveles, sin anuncios. Hecho con mucho cariño por tu bebé.">
 <meta property="og:image" content="https://neurotial-code.github.io/mahjong-del-patio/icono-512.png">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -65,7 +65,7 @@ svg{display:block}
 .cenefa{height:30px;width:calc(100% + 32px);margin:0 -16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M0 0h30v30H0z' fill='%23fff'/%3E%3Cpath d='M15 4l11 11-11 11L4 15z' fill='%231d57b8'/%3E%3Cpath d='M15 9l6 6-6 6-6-6z' fill='%23ffcb3d'/%3E%3Cpath d='M0 7l8 8-8 8zM30 7l-8 8 8 8z' fill='%23d42a41'/%3E%3Cpath d='M0 0h30v2.500H0zM0 27.500h30V30H0z' fill='%23123a82'/%3E%3C/svg%3E") center}
 .menu{width:min(100%,520px);display:grid;grid-template-columns:repeat(20,minmax(0,1fr));column-gap:0;row-gap:12px;margin-inline:-5px}
 .menu .btn{margin-inline:5px;grid-column:span 6;padding-inline:4px}
-.menu #today,.menu #pick{grid-column:span 10}.menu #things{grid-column:span 8}
+.menu #today,.menu #pick,.menu #cards,.menu #things,.menu #how,.menu #set{grid-column:span 10}.menu #how,.menu #set{min-height:46px}.menu #cards{background:linear-gradient(#fff3f6,#ffd3de);border-color:#ef6fa3}
 .menu #play,.menu #debt{grid-column:1/-1}
 .menu .btn:not(.go){border:3px solid #7fa8e6;background:linear-gradient(#fff,#e7eefb);box-shadow:inset 0 0 0 2px #fff,0 5px 0 #0f2f6c}
 .menu #debt{background:linear-gradient(#ffe3ea,#ffc9d6)!important;border-color:#d42a41!important}
@@ -142,7 +142,7 @@ svg{display:block}
 .ayudas svg{width:28px;height:28px;fill:none;stroke:var(--rojo);stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
 .ayudas .aviso{background:var(--sol);animation:late .7s ease-in-out infinite alternate}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
-@media(min-width:760px){.ayudas{grid-template-columns:repeat(3,190px)}#pots{grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,820px)}.pared>.f2{display:block}.menu{width:min(100%,860px)}.menu .btn:not(#play,#debt){grid-column:span 4}}
+@media(min-width:760px){.ayudas{grid-template-columns:repeat(3,190px)}#pots{grid-template-columns:repeat(9,minmax(0,1fr));width:min(100%,820px)}.pared>.f2{display:block}.menu{width:min(100%,860px)}.menu{grid-template-columns:repeat(24,minmax(0,1fr))}.menu .btn:not(#play,#debt){grid-column:span 4}.menu #how,.menu #set{min-height:58px}}
 @media(min-width:1200px) and (min-height:640px){.pared>.ventana{display:block;left:3.500%;bottom:36px;width:150px}.pared>.puerta{display:block;right:3.500%;bottom:0;width:150px}#gato{margin-right:17%}#miau{right:calc(17% + 108px)}}
 @media(orientation:landscape) and (max-height:540px){
  #game{grid-template:auto auto minmax(0,1fr)/160px minmax(0,1fr) 130px}#game::before{content:"";grid-area:1/1/4/2;background:var(--bar)}.montes{bottom:0!important}
@@ -192,6 +192,25 @@ details p{font-size:16px;margin-bottom:10px}
 #premionum{font-size:16px}
 #wingap:empty{display:none}
 .saluda{transform-origin:60px 48px;animation:cola 1s ease-in-out infinite alternate}
+
+/* Tarjetas de premio */
+#tarjeta>div{text-align:center;justify-items:center;overflow:hidden}
+.vale{width:min(100%,290px);display:grid;justify-items:center;gap:7px;padding:16px 16px 14px;border-radius:20px;color:#7c1230;background:radial-gradient(circle at 50% 38%,#fff 0 28%,#0000 60%),linear-gradient(160deg,#ffe3ea,#ffb9cb);border:3px dashed #d42a41;box-shadow:0 0 0 6px #ffe3ea,0 10px 24px #7c123055;position:relative}
+.vale.oro{color:#6b4c06;background:radial-gradient(circle at 50% 38%,#fff 0 28%,#0000 60%),linear-gradient(160deg,#fff3c4,#ffcf4d);border-color:#b97d0b;box-shadow:0 0 0 6px #fff3c4,0 10px 24px #6b4c0655}
+.vale small{font:700 15px/1.2 "Atkinson Hyperlegible",Verdana,sans-serif;letter-spacing:.02em}
+.vale i{font-style:normal;display:grid;place-items:center;width:clamp(96px,19vh,140px);height:clamp(96px,19vh,140px)}
+.vale i>*{width:100%;height:100%;object-fit:contain;animation:none}
+.vale b{font:400 27px/1.1 var(--t);text-wrap:balance}.vale span{font-size:17px;line-height:1.25;text-wrap:balance;color:var(--tinta)}
+.gira{animation:gira3 .7s cubic-bezier(.3,1.300,.5,1) both}@keyframes gira3{from{transform:perspective(700px) rotateY(180deg) scale(.6);opacity:0}}
+.usada::after{content:"CANJEÁ";position:absolute;top:36%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);padding:4px 14px;border:5px solid #1d6335;border-radius:12px;color:#1d6335;background:#ffffffd9;font:700 34px/1.1 "Atkinson Hyperlegible",Verdana,sans-serif}
+#valenota{font-weight:700;color:#1d6335}#valenota:empty{display:none}
+#vales{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:9px}
+#vales>*{position:relative;border-radius:14px;padding:9px 5px;display:grid;justify-items:center;align-content:start;gap:5px;font-size:15px;line-height:1.15;font-weight:700;text-align:center;color:#7c1230;background:linear-gradient(160deg,#ffe3ea,#ffc4d3);box-shadow:inset 0 0 0 2px #ef6fa3,0 4px 0 #d9678b}
+#vales .oro{color:#6b4c06;background:linear-gradient(160deg,#fff3c4,#ffd972);box-shadow:inset 0 0 0 3px #e0a21a,0 4px 0 #b97d0b}
+#vales div{background:#e3e9f3;box-shadow:none;color:#41527a}#vales div.oro{background:#f4e6b8;box-shadow:none}
+#vales i{font-style:normal;width:62px;height:62px;display:grid;place-items:center}#vales i>*{width:100%;height:100%;object-fit:contain;animation:none}#vales div i>*{opacity:.4}
+#vales em{font:400 42px/62px var(--t)}#vales b{position:absolute;top:-6px;right:-4px;min-width:30px;padding:3px 6px;border-radius:14px;background:var(--rojo);color:#fff;font-size:16px}
+#wincard{font-weight:700;color:#a3182b;font-size:17px;line-height:1.25}
 
 /* Minijuegos para revivir */
 #mini>div{text-align:center;justify-items:center;gap:11px;padding-block:18px}
@@ -264,6 +283,8 @@ dialog .btn{width:100%}
  .cenefa{height:22px}.zocalo{gap:8px;padding-bottom:10px}.menu{row-gap:9px}.menu .btn{min-height:52px;font-size:17px;padding:5px 6px}.menu .btn small{font-size:15px;margin-top:1px}.menu .go{min-height:62px;font-size:23px}.firma{font-size:17px;gap:0 6px;flex-wrap:nowrap;white-space:nowrap;padding-top:1px}.cor{width:18px;height:18px}
  dialog>div{padding:18px 16px;gap:11px}dialog .btn{min-height:52px}dialog .go{font-size:22px}.beso{width:96px}h2{font-size:28px}#mini>div{gap:8px;padding-block:13px 16px}#minibox{width:min(100%,40vh)}#minitxt{line-height:1.25;font-size:17px}.dos .btn,#minipad .btn{min-height:46px}}
 .lite .pt{display:none}.lite :is(.farol,.cola,.cor,.meta,.beso,.saluda),.lite #prize::before,.lite #premiodib::before{animation:none!important}.lite .astro{box-shadow:none}.lite .t i{transition:none}
+/* El juego decide qué es un toque; solo las listas se desplazan */
+#game,#game *,.btn,.chico,#gato,#hops button,#mini button{touch-action:none}#lista button,#bazar *,#vales *,summary,.sw{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -285,12 +306,13 @@ dialog .btn{width:100%}
       <button class="btn go" id="play" data-act="play"></button>
       <button class="btn" id="today" data-act="today"></button>
       <button class="btn" id="pick" data-act="boards">Elegir nivel<small>Hay 500, ahí es na</small></button>
+      <button class="btn" id="cards" data-act="cards"></button>
       <button class="btn" id="things" data-act="things"></button>
       <button class="btn" id="how" data-act="help">Cómo se juega</button>
       <button class="btn" id="set" data-act="settings">Ajustes</button>
       <button class="btn" id="debt" data-act="debts" hidden></button>
     </div>
-    <p class="firma">Hecho con mucho cariño por Ylay <span id="cor"></span></p>
+    <p class="firma">Hecho con mucho cariño por tu bebé <span id="cor"></span></p>
   </div>
 </main>
 
@@ -317,6 +339,7 @@ dialog .btn{width:100%}
   <p id="winpts"><b>0</b> puntos de arte</p>
   <div id="prize"></div>
   <p id="wintext"></p>
+  <p id="wincard"></p>
   <p id="wingap"></p><div id="winbar" class="raya" aria-hidden="true"><i></i></div>
   <p id="winnote"><b></b></p>
   <button class="btn go" data-act="next">¡Venga, otro!</button>
@@ -337,7 +360,7 @@ dialog .btn{width:100%}
   <p id="retotext"></p>
   <p id="retonota" role="status"></p>
   <button class="btn go" id="hecho" data-act="did"></button>
-  <button class="btn" data-act="owe">Se lo debo a Ylay</button>
+  <button class="btn" data-act="owe">Se lo debo a tu bebé</button>
   <button class="btn" data-act="swap">Otra cosa, porfa</button>
   <button class="btn" data-act="nope">Ahora no, miarma</button>
 </div></dialog>
@@ -353,12 +376,12 @@ dialog .btn{width:100%}
     <button class="btn" data-act="steer" data-d="1" aria-label="Derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
   </div>
   <p id="minisay" role="status"></p>
-  <button class="btn" id="minibeso" data-act="kissmini" hidden>No me sale: mejor un beso a Ylay</button>
+  <button class="btn" id="minibeso" data-act="kissmini" hidden>No me sale: mejor un beso a tu bebé</button>
   <div class="dos"><button class="btn" data-act="othermini">Otro juego</button><button class="btn" data-act="leavemini">Ahora no</button></div>
 </div></dialog>
 
 <dialog id="deudas"><div>
-  <h2>Lo que le debes a Ylay</h2>
+  <h2>Lo que le debes a tu bebé</h2>
   <div id="debe"></div>
   <button class="btn go" data-act="close">Cerrar</button>
 </div></dialog>
@@ -378,13 +401,29 @@ dialog .btn{width:100%}
   <button class="btn go" id="bolsa" data-act="bag"></button>
 </div></dialog>
 
+<dialog id="tarjetas"><div>
+  <h2>Mis premios</h2>
+  <p id="valestxt"></p>
+  <div id="vales"></div>
+  <p style="font-size:16px">Ca tres tableros nuevos que ganas, una tarjeta.</p>
+  <button class="btn go listo" data-act="close">Cerrar</button>
+</div></dialog>
+
+<dialog id="tarjeta"><div>
+  <h2 id="valetit"></h2>
+  <div id="vale" class="vale"></div>
+  <p id="valenota" role="status"></p>
+  <button class="btn go" id="guardar" data-act="keep"></button>
+  <button class="btn" id="canjear" data-act="redeem">Canjearla ahora</button>
+</div></dialog>
+
 <dialog id="help"><div>
   <h2>Cómo se juega</h2>
   <div class="paso"><div class="demo" id="d1"></div><p><b>Toca una ficha</b> y sube a la bandeja. Toca otra igual y se van las dos, ea. Seguidas valen más.</p></div>
   <div class="paso"><div class="demo" id="d2"></div><p><b>Tienen que estar libres:</b> sin otra encima y con un lao despejao. Las que no se pueden tocar están oscuras. El color del canto dice en qué piso está ca una.</p></div>
   <div class="paso"><div class="demo" id="d3"></div><p><b>Cuatro distintas y pierdes.</b> Cuando queden tres en la bandeja, busca pareja, baraja o deshaz. Si pierdes, revives pasándote un jueguecito.</p></div>
   <p><b>Ca seis parejas</b> se llena el bote de la bandeja y te cae un regalito. Si acabas sin ayudas, te llevas tres claveles.</p>
-  <p>Ca tablero limpio es una maceta pa tu patio, y ca 25 niveles te llevas una tontería del todo a 1 €. No hay prisa. En modo difícil las ayudas están contás; se quita en Ajustes. Si se acaban, un beso a Ylay lo arregla.</p>
+  <p>Ca tablero limpio es una maceta pa tu patio, y ca 25 niveles te llevas una tontería del todo a 1 €. Ca tres, una <b>tarjeta de premio</b> de tu bebé: besos, abrazos y más. No hay prisa. En modo difícil las ayudas están contás; se quita en Ajustes. Si se acaban, un beso a tu bebé lo arregla.</p>
   <button class="btn go listo" data-act="close">Enterao, ¡al lío!</button>
 </div></dialog>
 
@@ -940,14 +979,13 @@ const WINDOW = `<svg class="ventana" viewBox="0 0 170 220" aria-hidden="true"><p
 const DOOR = `<svg class="puerta" viewBox="0 0 180 300" aria-hidden="true"><path d="M8 300V96Q8 14 90 14t82 82v204z" fill="#e8c23e"/><path d="M22 300V98Q22 28 90 28t68 70v202z" fill="#123a82"/><path d="M28 300V100Q28 34 88 34v266zM92 300V34q60 0 60 66v200z" fill="#2a68cf"/><path d="M40 130h36v66H40zM104 130h36v66h-36zM40 212h36v72H40zM104 212h36v72h-36zM42 114q2-52 34-62v62zM104 114V52q32 10 34 62z" fill="#1d57b8" stroke="#123a82" stroke-width="3"/><circle cx="80" cy="204" r="5" fill="#ffcb3d"/><circle cx="100" cy="204" r="5" fill="#ffcb3d"/></svg>`;
 const KISS = `<svg class="beso" viewBox="0 0 120 110" aria-hidden="true"><path d="M60 104Q4 68 8 36 14 10 36 10q18 0 24 19Q66 10 84 10q22 0 28 26 4 32-52 68z" fill="#d42a41"/><path d="M84 10q22 0 28 26 4 32-52 68 38-40 38-68 0-18-14-26z" fill="#a3182b"/><path d="M20 38q2-15 15-17" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6" fill="none"/><path d="M34 54q14-16 22-9l4 3 4-3q8-7 22 9-14-3-26 1-12-4-26-1z" fill="#ffd3dc"/><path d="M34 54q26 11 52 0-10 24-26 24T34 54z" fill="#ffb3c4"/></svg>`;
 
-// Sonido generado por código, sin grabaciones. La música la compone el juego sobre la escala
-// pentatónica china: cítara tipo guzheng, flauta y una campana grave.
+// Sonido generado por código, sin grabaciones. La música es instrumental y tranquila: piano suave, colchón
+// de cuerdas y bajo, a paso lento. Va ya grabada (musica.m4a) y suena en bucle, sin dar trabajo al móvil.
 const Sound = (() => {
-  let ctx, fx, music, timer = 0, next = 0, step = 0, song = null, wantMusic = false;
-  const cache = {}, STEP = .34, PENTA = [0, 2, 4, 7, 9];
+  let ctx, fx, music, wantMusic = false, tape = null, making = false, playing = null;
+  const cache = {}, PENTA = [0, 2, 4, 7, 9];
   const hz = m => 440 * 2 ** ((m - 69) / 12);
   const note = d => 62 + PENTA[((d % 5) + 5) % 5] + 12 * Math.floor(d / 5); // grado 0 = re4
-  const any = list => list[Math.floor(Math.random() * list.length)];
 
   function open() {
     if (!ctx) {
@@ -960,10 +998,7 @@ const Sound = (() => {
         press.threshold.value = -14; press.ratio.value = 6; press.attack.value = .003; press.release.value = .18;
         fx.connect(press); press.connect(ctx.destination);
       } else fx.connect(ctx.destination);
-      music = ctx.createGain(); music.gain.value = .2; music.connect(ctx.destination);
-      const echo = ctx.createDelay(1), back = ctx.createGain(), wet = ctx.createGain();
-      echo.delayTime.value = STEP * 1.5; back.gain.value = .3; wet.gain.value = .3;
-      music.connect(echo); echo.connect(back).connect(echo); echo.connect(wet).connect(ctx.destination);
+      music = ctx.createGain(); music.gain.value = 0; music.connect(ctx.destination);
     }
     return true;
   }
@@ -975,6 +1010,7 @@ const Sound = (() => {
   // Con la portada abierta: prepara el audio y las cuerdas de una en una, para que el primer toque no se pare
   function warm() {
     if (!open()) return;
+    roll();
     const todo = Array.from({ length: 24 }, (_, i) => i - 7);
     const step = safe(() => { const d = todo.shift(); if (d === undefined) return; string(note(d)); setTimeout(step, 45); });
     setTimeout(step, 200);
@@ -989,23 +1025,11 @@ const Sound = (() => {
     for (let i = 0; i < len; i++) d[i] *= Math.min(1, (len - i) / (sr * .4));
     return cache[m] = buf;
   }
-  // bend: semitonos por debajo desde los que sube la nota, como al apretar la cuerda del guzheng
-  function pluckAt(m, t, vol, out, bend = 0) {
+  function pluckAt(m, t, vol, out) {
     const s = ctx.createBufferSource(), g = ctx.createGain();
-    s.buffer = string(m); g.gain.value = vol;
-    if (bend) { s.playbackRate.setValueAtTime(2 ** (-bend / 12), t + .05); s.playbackRate.linearRampToValueAtTime(1, t + .17); }
-    s.connect(g).connect(out); s.start(t);
+    s.buffer = string(m); g.gain.value = vol; s.connect(g).connect(out); s.start(t);
   }
   const pluck = (m, when = 0, vol = 1) => pluckAt(m, ctx.currentTime + when, vol, fx);
-  function flute(m, t, dur, vol) {
-    const o = ctx.createOscillator(), h = ctx.createOscillator(), hg = ctx.createGain(), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain(), f = hz(m);
-    o.type = 'sine'; h.type = 'triangle'; hg.gain.value = .28; v.frequency.value = 5.2;
-    for (const [x, k] of [[o, 1], [h, 2]]) { x.frequency.setValueAtTime(f * k * .89, t); x.frequency.exponentialRampToValueAtTime(f * k, t + .09); }
-    vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .009, t + dur * .7);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .1); g.gain.setValueAtTime(vol, t + dur * .6); g.gain.linearRampToValueAtTime(0, t + dur);
-    v.connect(vg); vg.connect(o.frequency); vg.connect(h.frequency); o.connect(g); h.connect(hg).connect(g); g.connect(music);
-    for (const x of [o, h, v]) { x.start(t); x.stop(t + dur + .05); }
-  }
   function gong(t, vol, out) {
     [[1, 1], [1.48, .5], [2.03, .45], [2.74, .3], [3.6, .16]].forEach(([k, a]) => {
       const o = ctx.createOscillator(), g = ctx.createGain(), len = 3.4 / Math.sqrt(k);
@@ -1051,39 +1075,26 @@ const Sound = (() => {
   }
   const applause = (when, dur) => { for (let t = 0; t < dur; t += .07 + Math.random() * .08) palma(when + t, .1 + Math.random() * .22 * (1 - t / dur)); };
 
-  // Un motivo son 8 tiempos: paseo por la escala que descansa en re o en la
-  function motifLine(from, end) {
-    let d = from;
-    const line = any(['x.xxx...', 'x..xx.x.', 'xxx.x...', 'x.x.xxx.', 'x...x.x.']).split('').map(c => {
-      if (c === '.') return null;
-      const now = d;
-      d = Math.max(1, Math.min(11, d + any([-2, -1, -1, 1, 1, 2])));
-      return now;
-    });
-    const last = line.reduce((p, x, i) => (x === null ? p : i), 0);
-    line[last] = end;
-    return line;
+  // Música: una grabación en bucle. El archivo repite medio segundo por cada lado para que el empalme no se note.
+  const LOOP = 96;
+  function fetchTape() {
+    if (making || tape) return;
+    making = true;
+    fetch('musica.m4a?v=1').then(r => { if (!r.ok) throw new Error('música ' + r.status); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
+      .then(b => { tape = b; making = false; safe(roll)(); })
+      .catch(() => { making = false; }); // sin conexión: se juega sin música
   }
-  const compose = () => { const a = motifLine(any([5, 7, 8]), 5), b = motifLine(any([8, 9, 10]), 8), c = motifLine(any([3, 5, 6]), 3); return [a, a, b, a, c, c, b, a]; };
-  const BASS = [-5, -5, -7, -5, -6, -7, -7, -5];
-  function beat(t) {
-    const i = step % 8, bar = Math.floor(step / 8) % 8;
-    if (step % 64 === 0) { song = compose(); gong(t, .32, music); }
-    const d = song[bar][i], air = bar >= 4;
-    if (i === 0) pluckAt(note(BASS[bar]), t, .75, music);
-    if (i === 4) pluckAt(note(BASS[bar] + 3), t, .5, music);
-    if (d !== null) {
-      pluckAt(note(d), t, air ? .55 : .85, music, Math.random() < .3 ? 2 : 0);
-      if (Math.random() < .25) pluckAt(note(d - 5), t + .02, .35, music);
-      if (air && (i === 0 || i === 4)) flute(note(d + 5), t, STEP * 3.6, .2);
-    }
-    if (i === 6 && bar % 4 === 3) for (let k = 0; k < 9; k++) pluckAt(note(bar === 3 ? 2 + k : 11 - k), t + k * .06, .22 + k * .02, music); // barrido de cuerdas
-    step++;
-  }
-  function tick() {
-    if (!ctx || !wantMusic || document.hidden || ctx.state !== 'running') return;
-    if (next < ctx.currentTime) next = ctx.currentTime + .08;
-    while (next < ctx.currentTime + .45) { beat(next); next += STEP; }
+  // Pone o quita la cinta, entrando y saliendo despacio
+  function roll() {
+    if (!ctx) return;
+    const t = ctx.currentTime, g = music.gain;
+    if (wantMusic && !tape) return fetchTape();
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    if (wantMusic) {
+      if (!playing) { playing = ctx.createBufferSource(); playing.buffer = tape; playing.loop = true; playing.loopStart = .5; playing.loopEnd = .5 + LOOP; playing.connect(music); playing.start(0, .5); }
+      g.linearRampToValueAtTime(.42, t + 4);
+    } else if (playing) { g.linearRampToValueAtTime(0, t + .6); playing.stop(t + .7); playing = null; }
   }
   // El sonido nunca puede parar el juego: si el móvil no lo admite, se sigue en silencio
   let bad = 0;
@@ -1097,7 +1108,7 @@ const Sound = (() => {
     unlock: start,
     on: true,
     sleep(v) { if (ctx) (v ? ctx.suspend() : ctx.resume())?.catch(() => {}); },
-    setMusic(v) { wantMusic = v; clearInterval(timer); if (v) timer = setInterval(safe(tick), 120); },
+    setMusic(v) { wantMusic = v; roll(); },
     play(name, n = 0) {
       if (!this.on || !start()) return;
       // pick: cuantas más fichas en la bandeja, más agudo. match: cada pareja de la racha sube un peldaño
@@ -1121,35 +1132,35 @@ const Sound = (() => {
   return api;
 })();
 
-// Bromas: favores a Ylay a cambio de revivir o de más ayudas. [petición, botón, cómo queda en la lista de deudas]
+// Bromas: favores a tu bebé a cambio de revivir o de más ayudas. [petición, botón, cómo queda en la lista de deudas]
 const FAVORS = [
-  ['Ve a darle un beso a Ylay. Pero un beso bien dao, ¿eh?', 'Beso dao', 'Un beso'],
-  ['Dale a Ylay un abrazo de diez segundos. Sin soltar antes, que te veo.', 'Abrazo dao', 'Un abrazo de diez segundos'],
-  ['Dile a Ylay «te quiero, miarma» en voz alta y sin reírte.', 'Dicho queda', 'Un «te quiero, miarma»'],
-  ['Pregúntale a Ylay si ha comío bien hoy.', 'Preguntao', 'Preguntar si ha comío'],
-  ['Prepárale a Ylay un cafelito o algo rico.', 'Preparao', 'Un cafelito'],
-  ['Cuéntale a Ylay un chiste malo. Cuanto más malaje, mejor.', 'Contao', 'Un chiste malo'],
-  ['Échate un bailecito de diez segundos delante de Ylay. Con arte.', 'Bailao', 'Un bailecito'],
+  ['Ve a darle un beso a tu bebé. Pero un beso bien dao, ¿eh?', 'Beso dao', 'Un beso'],
+  ['Dale a tu bebé un abrazo de diez segundos. Sin soltar antes, que te veo.', 'Abrazo dao', 'Un abrazo de diez segundos'],
+  ['Dile a tu bebé «te quiero, miarma» en voz alta y sin reírte.', 'Dicho queda', 'Un «te quiero, miarma»'],
+  ['Pregúntale a tu bebé si ha comío bien hoy.', 'Preguntao', 'Preguntar si ha comío'],
+  ['Prepárale a tu bebé un cafelito o algo rico.', 'Preparao', 'Un cafelito'],
+  ['Cuéntale a tu bebé un chiste malo. Cuanto más malaje, mejor.', 'Contao', 'Un chiste malo'],
+  ['Échate un bailecito de diez segundos delante de tu bebé. Con arte.', 'Bailao', 'Un bailecito'],
   ['Di en voz alta que este es el mejor juego del mundo entero.', 'Lo digo y lo firmo', 'Decir que este juego es el mejor'],
-  ['Mándale a Ylay un audio cantando una copla.', 'Mandao', 'Un audio cantando una copla'],
-  ['Dale a Ylay un beso en la frente.', 'Beso dao', 'Un beso en la frente'],
-  ['Llama a Ylay na más que pa saber cómo está.', 'Ya he llamao', 'Una llamaíta'],
-  ['Promete croquetas a Ylay pa esta semana. De las buenas.', 'Prometío', 'Unas croquetas'],
-  ['Hazte una foto con Ylay poniendo caras raras.', 'Foto hecha', 'Una foto con caras raras'],
-  ['Choca los cinco con Ylay y di «¡ole!».', 'Chocaos', 'Chocar los cinco'],
-  ['Hazle a Ylay un gazpachito fresquito.', 'Hecho', 'Un gazpachito'],
-  ['Píllale a Ylay unos churros con chocolate.', 'Pillaos', 'Unos churros'],
+  ['Mándale a tu bebé un audio cantando una copla.', 'Mandao', 'Un audio cantando una copla'],
+  ['Dale a tu bebé un beso en la frente.', 'Beso dao', 'Un beso en la frente'],
+  ['Llama a tu bebé na más que pa saber cómo está.', 'Ya he llamao', 'Una llamaíta'],
+  ['Promete croquetas a tu bebé pa esta semana. De las buenas.', 'Prometío', 'Unas croquetas'],
+  ['Hazte una foto con tu bebé poniendo caras raras.', 'Foto hecha', 'Una foto con caras raras'],
+  ['Choca los cinco con tu bebé y di «¡ole!».', 'Chocaos', 'Chocar los cinco'],
+  ['Hazle a tu bebé un gazpachito fresquito.', 'Hecho', 'Un gazpachito'],
+  ['Píllale a tu bebé unos churros con chocolate.', 'Pillaos', 'Unos churros'],
 ];
-const VERDICTS = ['Ylay dice que vale.', 'Aprobao por el tribunal de los besos.', 'Se acepta. Y con nota.', 'Venga, vale, pero se te ha escapao la risa.', 'El gato lo ha visto to. Correcto.', '¡Ole ahí! Colaaa.'];
-const CHEERS = ['Ylay te manda un beso, miarma.', 'Ylay te aplaude desde aquí: ¡ole, ole y ole!', 'Ylay ya sabía que podías. No ni na.', 'Esto se celebra con un abrazo a Ylay.', 'Ylay presume de ti por to el barrio.', 'Qué arte más grande tienes.', 'Eres un bastinazo, que lo sepas.', 'Tela marinera cómo juegas.'];
-const MEOWS = ['Miau, miarma.', 'Prrrr… qué gustito.', 'Ylay te quiere una jartá.', '¿Le has dao hoy un beso a Ylay?', 'Yo he ayudao a Ylay con las fichas. Un poquito.', 'Una partidita más y a dormir. O dos.', 'Ofú, qué caló hace aquí.', 'Estoy guarnío de no hacer na.', 'Illo, ¿hay pescaíto?', '¿Eso que huele es un puchero?', 'Aquí se está de categoría.'];
+const VERDICTS = ['Tu bebé dice que vale.', 'Aprobao por el tribunal de los besos.', 'Se acepta. Y con nota.', 'Venga, vale, pero se te ha escapao la risa.', 'El gato lo ha visto to. Correcto.', '¡Ole ahí! Colaaa.'];
+const CHEERS = ['Tu bebé te da un beso, miarma.', 'Tu bebé te da un abrazo de los grandes.', 'Tu bebé te aplaude desde aquí: ¡ole, ole y ole!', 'Tu bebé ya sabía que podías. No ni na.', 'Esto se celebra con un abrazo a tu bebé.', 'Tu bebé presume de ti por to el barrio.', 'Qué arte más grande tienes.', 'Eres un bastinazo, que lo sepas.', 'Tela marinera cómo juegas.'];
+const MEOWS = ['Miau, miarma.', 'Prrrr… qué gustito.', 'Tu bebé te quiere una jartá.', '¿Le has dao hoy un beso a tu bebé?', 'Yo he ayudao a tu bebé con las fichas. Un poquito.', 'Una partidita más y a dormir. O dos.', 'Ofú, qué caló hace aquí.', 'Estoy guarnío de no hacer na.', 'Illo, ¿hay pescaíto?', '¿Eso que huele es un puchero?', 'Aquí se está de categoría.'];
 // Gritos por racha de parejas seguidas, cada vez más grandes
 const OLES = { 4: ['¡Ole!', '¡Arsa!', '¡Ea!'], 8: ['¡Qué arte!', '¡Ole tú!', '¡Qué perita!'], 13: ['¡Bastinazo!', '¡Vaya pechá!', '¡No ni na!'], 20: ['¡Imparable!', '¡Qué fiera!'] };
 const NOPE = {
   tapada: ['Ofú, esa tiene otra encima.', 'Quieto parao, que está tapá.', 'Esa no, miarma: tiene otra encima.'],
   encajada: ['Esa está encajá por los dos laos.', 'No sale: tiene vecinas a los dos laos.'],
 };
-const LOSES = ['Esta la has perdío, miarma.', 'Hoy no era tu día. O sí, si revives.', 'Eso le pasa hasta a los mejores.', 'El gato no ha visto na.', 'Ylay dice que otra y ya está.'];
+const LOSES = ['Esta la has perdío, miarma.', 'Hoy no era tu día. O sí, si revives.', 'Eso le pasa hasta a los mejores.', 'El gato no ha visto na.', 'Tu bebé dice que otra y ya está.'];
 
 // Colecciones: las tonterías del todo a 1 € (una cada PRIZE niveles superados) y los cromos de las fichas.
 const PRIZE = 25, CROMO = 5; // CROMO: parejas de una ficha que hacen falta para ganar su cromo
@@ -1191,6 +1202,38 @@ const SETS = (() => {
     ['Bambúes', K.slice(0, 9), 'El panda está que no cabe en sí.'],
     ['Círculos', K.slice(9), 'Redondo, te ha quedao redondo.'],
     ['Cosas del patio', PATIO, 'El patio más bonito de toa Andalucía.', 'Salen al poner «Fichas del patio» en Ajustes.'],
+  ];
+})();
+
+// Tarjetas de premio: vales de cariño que se ganan jugando y se canjean de verdad.
+// [vale por…, letra pequeña, dibujo, ¿dorada?]
+const EACH = 3; // tableros ganados entre tarjeta y tarjeta
+const CARDS = (() => {
+  const P = '#ffd0b0', H = '#6b3a1f', R = '#d42a41', B = '#1f4fa8', N = '#24242e', Y = '#ffcb3d', W = '#fff';
+  const ln = (d, c, w) => `<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  const heart = (x, y, s, c = R) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 9Q-11 1-9-5-7-10-3-9 0-8 0-5 0-8 3-9 7-10 9-5 11 1 0 9z" fill="${c}"/>`;
+  const svg = s => `<svg viewBox="0 0 80 80" aria-hidden="true">${s}</svg>`;
+  const face = (x, y, r, hair, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${P}"/><path d="M${x - r} ${y}q0-${r * 1.15} ${r}-${r * 1.1} ${r} 0 ${r} ${r * 1.1}-${r * .9}-${r * .5}-${r * 2} 0z" fill="${hair}"/>${extra}`;
+  const smile = (x, y) => ln(`M${x - 6} ${y - 1}q2-3 4 0M${x + 2} ${y - 1}q2-3 4 0M${x - 4} ${y + 5}q4 4 8 0`, N, 1.8);
+  return [
+    ['un beso', 'De los que suenan en to el barrio.', KISS],
+    ['un abrazo de diez segundos', 'Sin soltar antes. Se cuenta en voz alta.', svg(`<path d="M12 78q0-28 20-28h16q20 0 20 28z" fill="${B}"/><path d="M34 78q2-26 16-28 18 2 18 28z" fill="${R}"/>${face(30, 32, 14, H, smile(30, 34))}${face(51, 32, 14, N, smile(51, 34))}${ln('M22 62q18 10 34 0', P, 7)}${heart(40, 10, .8)}`)],
+    ['un beso en la frente', 'Se da despacito y con los ojos cerraos.', svg(`${face(34, 46, 20, H, smile(34, 50))}<path d="M50 14q8-6 14 0 6-6 12 1-4 12-13 13-9-1-13-14z" fill="${R}"/>${ln('M52 17q11 5 22 0', '#8f1427', 2)}${heart(18, 14, .7, '#ff8fa3')}${heart(66, 42, .6, '#ff8fa3')}`)],
+    ['un cafelito hecho con cariño', 'Con su galletita al lao, claro.', 29],
+    ['un paseo de la mano', 'Al solecito y sin mirar el móvil.', 16],
+    ['una peli con mantita', 'Eliges tú. No se admiten quejas.', svg(`<rect x="8" y="10" width="64" height="40" rx="5" fill="${N}"/><rect x="12" y="14" width="56" height="32" rx="2" fill="#35a8e0"/><path d="M34 22l16 8-16 8z" fill="${W}"/>${ln('M30 56h20', N, 4)}<path d="M6 60q10-6 18 0t18 0 18 0 14 0v18H6z" fill="${R}"/>${ln('M14 68v8M28 68v8M42 68v8M56 68v8', Y, 3)}`)],
+    ['un masajito de espalda', 'Cinco minutos. O hasta que se duerman los deos.', svg(`<path d="M16 78q-4-40 24-42 28 2 24 42z" fill="${P}"/>${face(40, 22, 13, H)}${ln('M40 44v28', '#e0a888', 3)}<path d="M10 44q12-4 20 6l-4 8q-10-2-18-4zM70 44q-12-4-20 6l4 8q10-2 18-4z" fill="#f2b48e"/>${ln('M22 30l-5-5M58 30l5-5', Y, 3.5)}`)],
+    ['una llamada larga', 'De las de «cuelga tú». «No, tú».', svg(`<rect x="22" y="4" width="36" height="72" rx="8" fill="${N}"/><rect x="26" y="11" width="28" height="56" rx="3" fill="#ffe3ea"/>${heart(40, 34, 1.25)}<circle cx="40" cy="71.500" r="2" fill="${W}"/>${ln('M12 26q-6 12 0 24M68 26q6 12 0 24', R, 4)}`)],
+    ['una foto juntos', 'Con caras raras, que son las mejores.', svg(`<path d="M8 24h16l5-9h22l5 9h16v44H8z" fill="${B}"/><circle cx="40" cy="45" r="17" fill="${W}"/><circle cx="40" cy="45" r="12.500" fill="#7fb2ea"/>${heart(40, 46, .85)}<circle cx="64" cy="32" r="3" fill="${Y}"/>`)],
+    ['una cena rica', 'Tú no friegas. Está escrito aquí.', 80],
+    ['un bailecito en la cocina', 'Con la canción que tú digas.', 20],
+    ['una siesta sin que nadie moleste', 'Móvil en silencio y persiana bajá.', 17],
+    ['un día de playa', 'Con sombrilla, nevera y tortilla.', 32],
+    ['un «te quiero» en voz alta', 'Mirando a los ojos y sin reírse.', 30],
+    ['unas flores', 'Porque sí. No hace falta motivo.', 7],
+    ['un día entero juntos', 'Mañana, tarde y noche. Lo que tú quieras.', 93, 1],
+    ['un deseo', 'Lo que tú pidas. Bueno, casi to.', svg(`<path d="M40 4l10 23 25 2-19 17 6 25-22-13-22 13 6-25L5 29l25-2z" fill="${Y}" stroke="#d99a0c" stroke-width="3" stroke-linejoin="round"/>${smile(40, 40)}`), 1],
+    ['cien besos seguíos', 'Se pueden pagar a plazos.', svg(`${heart(40, 40, 3.4)}<text x="40" y="47" font-size="22" font-weight="700" text-anchor="middle" fill="${W}">100</text>${heart(12, 14, .8, '#ff8fa3')}${heart(68, 14, .8, '#ff8fa3')}${heart(12, 68, .7, '#ff8fa3')}${heart(68, 68, .7, '#ff8fa3')}`), 1],
   ];
 })();
 
@@ -1371,7 +1414,7 @@ const REVIVED = ['¡Ole tú! Otra vida pa ti.', '¡Eso es arte! Revives.', '¡Ba
 const $ = id => document.getElementById(id), KEY = 'mahjong-del-patio', SLOTS = 18;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cap = s => s[0].toUpperCase() + s.slice(1);
-let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, pts: 0, best: {}, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false, lite: null }, game: null, park: {} };
+let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, cards: {}, cardIn: 1, pts: 0, best: {}, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false, lite: null }, game: null, park: {} };
 let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
 
 // Sueltos solo hacen falta tres: clavel, corazón y el caballito del laberinto
@@ -1394,6 +1437,8 @@ function adopt(d) {
   S = { ...S, ...d, opt: { ...S.opt, ...d.opt } };
   S.level = Math.min(S.level, LEVELS + 1);
   S.debts = (Array.isArray(S.debts) ? S.debts : []).filter(i => FAVORS[i]);
+  S.cards = {}; S.cardIn = d.cardIn >= 1 && d.cardIn <= EACH ? d.cardIn : 1; // la primera, al próximo tablero
+  for (const i in d.cards || {}) if (CARDS[i] && Array.isArray(d.cards[i])) S.cards[i] = [Math.max(0, d.cards[i][0] | 0), Math.max(0, d.cards[i][1] | 0)];
   S.pts = d.pts > 0 ? Math.floor(d.pts) : 0; S.best = {};
   for (const n in d.best || {}) if ([1, 2, 3].includes(d.best[n])) S.best[n] = d.best[n];
   S.album = {}; S.revs = d.revs > 0 ? Math.floor(d.revs) : 0;
@@ -1494,12 +1539,13 @@ function drawHome() {
   $('home').className = h >= 21 || h < 7 ? 'noche' : h >= 19 ? 'tarde' : '';
   $('miau').hidden = true;
   $('debt').hidden = !S.debts.length;
-  $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosita a Ylay' : `Le debes ${S.debts.length} cositas a Ylay`;
+  $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosita a tu bebé' : `Le debes ${S.debts.length} cositas a tu bebé`;
   $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas` + (S.pts ? ` · ${num(S.pts)} de arte` : '');
   const g = S.game;
   $('play').innerHTML = g ? `¡Sigue, miarma!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Arsa, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
   $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganao' : 'Uno nuevo ca día'}</small>`;
-  const n = prizes();
+  const n = prizes(), v = cardsLeft();
+  $('cards').innerHTML = `Mis premios<small>${v ? v === 1 ? '1 tarjeta pa gastar' : v + ' tarjetas pa gastar' : 'Besos, abrazos…'}</small>`;
   $('things').innerHTML = `Colecciones<small>${n ? n === 1 ? '1 tontería' : n + ' tonterías' : 'Todo a 1 €'}</small>`;
 }
 function mini(b) {
@@ -1704,7 +1750,8 @@ function stuck() {
 function win() {
   const g = S.game;
   let prize = 0;
-  winning = true;
+  const first = g.mode === 'hoy' ? S.today !== dayKey() : !S.done.includes(g.level); // repetir un nivel ya ganado no da tarjetas
+  winning = true; queue = [];
   const stars = !g.used ? 3 : g.used <= 3 ? 2 : 1, total = (g.pts || 0) + stars * 50, record = g.mode === 'level' && stars > (S.best[g.level] || 0);
   S.pts += total; if (record) S.best[g.level] = stars;
   S.game = null; S.wins++; freshPot = true;
@@ -1722,23 +1769,28 @@ function win() {
   $('wintitle').textContent = g.mode === 'level' ? (S.level > LEVELS ? '¡Te has pasao los 500 niveles!' : `¡Nivel ${g.level} superao!`) : '¡Tablero limpio!';
   $('win').querySelector('[data-act=next]').hidden = after > LEVELS;
   $('prize').innerHTML = pot(S.wins - 1);
-  $('wintext').textContent = `Has ganao ${PLANTS[(S.wins - 1) % PLANTS.length][0]}. ` + (shown === SLOTS ? '¡Has llenao el patio! Empiezas uno nuevo.' : `Llevas ${shown} de ${SLOTS} macetas.`);
+  $('wintext').textContent = `${cap(PLANTS[(S.wins - 1) % PLANTS.length][0])} pa tu patio: ` + (shown === SLOTS ? '¡ya está lleno! Empiezas otro.' : `${shown} de ${SLOTS}.`);
   const left = PRIZE - S.done.length % PRIZE;
-  $('wingap').textContent = g.mode !== 'level' || prizes() >= PRIZES.length ? '' : left === 1 ? '¡Al próximo nivel te cae algo del todo a 1\u00a0€!' : `Te faltan ${left} niveles pa la próxima tontería del todo a 1\u00a0€.`;
+  $('wingap').textContent = g.mode !== 'level' || prizes() >= PRIZES.length ? '' : left === 1 ? '¡Al próximo, algo del todo a 1\u00a0€!' : `Todo a 1\u00a0€: faltan ${left} niveles.`;
   $('winbar').hidden = !$('wingap').textContent; $('winbar').style.setProperty('--n', (S.done.length % PRIZE) / PRIZE);
   $('winnote').firstChild.textContent = stars === 3 ? '¡Sin una sola ayuda! ' + any(CHEERS) : any(CHEERS);
   score = [stars, total];
+  if (prize) queue.push(() => showPrize(prize - 1, true));
+  if (first) { if (--S.cardIn <= 0) { S.cardIn = EACH; const c = drawCard(); queue.push(() => showCard(c, true)); } save(); }
+  $('wincard').textContent = S.cardIn === 1 ? '¡Al próximo, tarjeta de premio!' : `Próxima tarjeta de premio: faltan ${S.cardIn}.`;
   setTimeout(() => {
     winning = false;
     if ($('game').hidden || S.game) return;
     Sound.play('win');
-    if (prize) showPrize(prize - 1, true); else openWin();
+    nextGift();
     for (let i = 0; i < 5; i++) setTimeout(() => shards(innerWidth * (.15 + i % 5 * .175), innerHeight * (.2 + (i > 4) * .15), 26, ['#ef6fa3', '#d42a41', '#ffcb3d', '#fff']), i * 130);
   }, 700);
 }
 
 // Claveles de uno en uno y los puntos subiendo
-let score = [1, 0], winning = false;
+let score = [1, 0], winning = false, queue = [];
+// Primero los regalos, de uno en uno, y al final la pantalla de victoria
+const nextGift = () => { const f = queue.shift(); if (f) f(); else openWin(); };
 function openWin() {
   const [stars, total] = score, box = $('claveles'), tag = $('winpts').firstChild;
   box.innerHTML = flowers(0); tag.textContent = calm ? num(total) : '0';
@@ -1771,6 +1823,32 @@ function showPrize(i, won) {
   $('premio').className = p[3] ? 'gordo' : ''; $('bolsa').textContent = won ? '¡Pa la saca!' : 'A la saca otra vez';
   $('premio').showModal(); if (!won) Sound.play('pick');
 }
+/* Tarjetas de premio */
+const cardArt = c => typeof c[2] === 'number' ? motif(c[2]) : c[2];
+const cardFace = c => `<small>Vale por</small><i>${cardArt(c)}</i><b>${c[0]}</b><span>${c[1]}</span><small>De parte de tu bebé</small>`;
+const cardsLeft = () => Object.values(S.cards).reduce((n, c) => n + c[0], 0);
+// Salen antes las que aún no se tienen; las doradas, de vez en cuando
+function drawCard() {
+  const gold = Math.random() < .12, pool = CARDS.map((_, i) => i).filter(i => !!CARDS[i][3] === gold), few = Math.min(...pool.map(i => (S.cards[i] || [0, 0])[0] + (S.cards[i] || [0, 0])[1]));
+  const i = any(pool.filter(i => (S.cards[i] || [0, 0])[0] + (S.cards[i] || [0, 0])[1] === few)), c = S.cards[i] || (S.cards[i] = [0, 0]);
+  c[0]++;
+  return i;
+}
+let card = 0;
+function showCard(i, won) {
+  const c = CARDS[i];
+  card = i; fresh = won;
+  $('valetit').textContent = won ? '¡Tu bebé te da un premio!' : 'Tarjeta de premio';
+  $('vale').innerHTML = cardFace(c); $('vale').className = 'vale' + (c[3] ? ' oro' : '') + (won ? ' gira' : '');
+  $('valenota').textContent = ''; $('guardar').textContent = won ? '¡Me la quedo!' : 'Guardarla'; $('canjear').hidden = false;
+  $('tarjeta').showModal();
+  if (won) { Sound.play('gift'); fireworks(2); } else Sound.play('pick');
+}
+function drawCards() {
+  const n = cardsLeft(), used = Object.values(S.cards).reduce((a, c) => a + c[1], 0);
+  $('valestxt').textContent = n || used ? `Tienes ${n} sin gastar${used ? ` y ya has canjeao ${used}` : ''}. Toca una pa usarla.` : 'Aún no tienes ninguna. Gana un tablero y te cae la primera.';
+  $('vales').innerHTML = CARDS.map((c, i) => [c, i, S.cards[i] || [0, 0]]).sort((a, b) => !!b[2][0] - !!a[2][0]).map(([c, i, [have, gone]]) => have ? `<button data-act="card" data-i="${i}" class="${c[3] ? 'oro' : ''}"><i>${cardArt(c)}</i><span>${cap(c[0])}</span>${have > 1 ? `<b>x${have}</b>` : ''}</button>` : `<div class="${c[3] ? 'oro' : ''}"><i>${gone ? cardArt(c) : '<em>?</em>'}</i><span>${gone ? 'Ya canjeá' : 'Por descubrir'}</span></div>`).join('');
+}
 function drawThings() {
   const n = prizes(), left = PRIZE - S.done.length % PRIZE;
   $('bazar').innerHTML = PRIZES.map((p, i) => i < n ? `<button data-act="toy" data-i="${i}" class="${p[3] ? 'gordo' : ''}">${toy(p)}<span>${cap(p[0].replace(/^(un|una|unos|unas|el) /, ''))}</span></button>` : `<div class="${p[3] ? 'gordo' : ''}"><b aria-hidden="true">?</b><span>Con ${(i + 1) * PRIZE} niveles</span></div>`).join('');
@@ -1782,7 +1860,7 @@ function drawThings() {
   }).join('');
 }
 
-/* ---------- Favores a Ylay ---------- */
+/* ---------- Favores a tu bebé ---------- */
 const ASK = { revive: 'Pa revivir…', hint: '¿Otra pista, miarma?', mix: '¿Otra vez a barajar?', undo: '¿Más deshacer?' };
 const GIFT = {
   revive: () => { S.game.used = (S.game.used || 0) + 2; deck(); S.game.undo = []; if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
@@ -1911,13 +1989,24 @@ const acts = {
   steer: e => ctx?.steer?.(+e.dataset.d),
   kissmini: () => { endMini(); ask('revive'); },
   leavemini: () => { endMini(); if (S.game && isLost(kinds())) stuck(); },
-  did: () => grant(['Preguntándole a Ylay…', any(VERDICTS)], 1500),
-  owe: () => { S.debts.push(favor); grant(['Apuntao en la libreta…', 'Que Ylay no se olvida, ¿eh?'], 900); },
+  did: () => grant(['Preguntándole a tu bebé…', any(VERDICTS)], 1500),
+  owe: () => { S.debts.push(favor); grant(['Apuntao en la libreta…', 'Que tu bebé no se olvida, ¿eh?'], 900); },
   swap: () => pickFavor(-1),
   nope: () => { $('reto').close(); if (S.game && isLost(kinds())) stuck(); },
   things: () => { drawThings(); $('colec').showModal(); $('colec').scrollTop = 0; },
   toy: e => showPrize(+e.dataset.i, false),
-  bag: () => { $('premio').close(); if (fresh) { fresh = false; if (!$('game').hidden) openWin(); } },
+  bag: () => { $('premio').close(); if (fresh) { fresh = false; if (!$('game').hidden) nextGift(); } },
+  cards: () => { drawCards(); $('tarjetas').showModal(); $('tarjetas').scrollTop = 0; },
+  card: e => showCard(+e.dataset.i, false),
+  keep: () => { $('tarjeta').close(); if (fresh) { fresh = false; if (!$('game').hidden) nextGift(); } else if ($('tarjetas').open) drawCards(); },
+  redeem: () => {
+    const c = S.cards[card];
+    if (!c || c[0] < 1) return;
+    c[0]--; c[1]++; save();
+    $('vale').classList.remove('gira'); $('vale').classList.add('usada'); $('canjear').hidden = true;
+    $('valenota').textContent = '¡Canjeá! Enséñale esto a tu bebé y que cumpla.'; $('guardar').textContent = 'Hecho';
+    Sound.play('ole', 1); buzz([20, 40, 30]); drawHome();
+  },
   debts: () => { drawDebts(); $('deudas').showModal(); },
   pay: e => { S.debts.splice(+e.dataset.i, 1); save(); Sound.play('hint'); drawHome(); drawDebts(); },
   cat: () => { const m = $('miau'), old = m.textContent; do m.textContent = any(MEOWS); while (m.textContent === old); m.hidden = false; Sound.play('pick'); clearTimeout(purr); purr = setTimeout(() => { m.hidden = true; }, 3800); },
@@ -1926,8 +2015,45 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b && !b.disabled) { if (!['undo', 'hint', 'mix', 'steer', 'cat', 'pay'].includes(b.dataset.act)) Sound.play('tap'); acts[b.dataset.act](b); }
 });
+/* ---------- Dedos ---------- */
+// El «click» del navegador se pierde si el dedo se mueve un poco, o si hay otro rozando la pantalla.
+// Con el dedo no se usa: las fichas responden al apoyarlo y los botones al levantarlo, cada dedo por su cuenta.
+const presses = new Map();
+let ate = { x: 0, y: 0, t: -1e9 }, lastTile = { x: 0, y: 0, t: -1e9 };
+const apart = (a, e) => Math.hypot(a.x - e.clientX, a.y - e.clientY);
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const b = e.target.closest?.('button,summary,label');
+  if (!b || b.disabled) return;
+  const now = performance.now();
+  presses.clear(); // manda el último dedo: el pulgar que sujeta el móvil encima de un botón no cuenta
+  if (!b.matches('#board .t')) return void presses.set(e.pointerId, { b, x: e.clientX, y: e.clientY });
+  presses.set(e.pointerId, { b: null });
+  ate = { x: e.clientX, y: e.clientY, t: now };
+  // Un doble toque sin querer no se lleva también la ficha de debajo
+  if (now - lastTile.t < 260 && apart(lastTile, e) < 34) return;
+  lastTile = ate; b.click();
+});
+document.addEventListener('pointerup', e => {
+  const p = presses.get(e.pointerId);
+  if (!p) return;
+  presses.delete(e.pointerId);
+  if (!p.b) { ate = { x: e.clientX, y: e.clientY, t: performance.now() }; return; }
+  if (!p.b.isConnected || p.b.disabled || !(apart(p, e) < 45 || p.b.contains(document.elementFromPoint(e.clientX, e.clientY)))) return;
+  ate = { x: e.clientX, y: e.clientY, t: performance.now() };
+  p.b.click();
+});
+document.addEventListener('pointercancel', e => presses.delete(e.pointerId)); // era un desplazamiento de la lista
+// El click que manda después el navegador ya está atendido
+document.addEventListener('click', e => {
+  const finger = e.pointerType === 'touch' && e.target.closest?.('#board .t');
+  if (e.isTrusted && e.detail > 0 && (finger || performance.now() - ate.t < 700 && apart(ate, e) < 60)) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+document.addEventListener('contextmenu', e => { if (!e.target.closest?.('#version')) e.preventDefault(); });
+
 $('win').addEventListener('cancel', e => { e.preventDefault(); show('home'); });
 $('premio').addEventListener('cancel', e => { e.preventDefault(); acts.bag(); });
+$('tarjeta').addEventListener('cancel', e => { e.preventDefault(); acts.keep(); });
 $('mini').addEventListener('cancel', e => { e.preventDefault(); if (!$('mini').classList.contains('mira')) acts.leavemini(); });
 $('mini').addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.key); if (d >= 0 && ctx?.steer && !$('mini').classList.contains('mira')) { e.preventDefault(); ctx.steer(d); } });
 $('reto').addEventListener('cancel', e => { e.preventDefault(); if (!$('reto').classList.contains('mira')) acts.nope(); });
@@ -1997,12 +2123,12 @@ function rescue() {
     if (isLost(kinds())) { setTimeout(() => { if (S.game && isLost(kinds())) stuck(); }, 1500); }
     return;
   }
-  if (fresh) { fresh = false; openWin(); } else show('home');
+  if (fresh) { fresh = false; nextGift(); } else show('home');
 }
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
 let falls = 0, fault = '';
-const VERSION = '8bc217da', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+const VERSION = 'aa6a7518', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
 function recover(why) {
   fault = String(why).slice(0, 90);
   if (++falls > 5) return;
