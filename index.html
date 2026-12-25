@@ -410,14 +410,1489 @@ dialog .btn{width:100%}
 </div></dialog>
 
 <canvas id="fx" aria-hidden="true"></canvas>
-<script src="logic.js?v=56fe62cc"></script>
-<script src="art.js?v=56fe62cc"></script>
-<script src="fichas.js?v=56fe62cc"></script>
-<script src="decorado.js?v=56fe62cc"></script>
-<script src="sound.js?v=56fe62cc"></script>
-<script src="retos.js?v=56fe62cc"></script>
-<script src="coleccion.js?v=56fe62cc"></script>
-<script src="minijuegos.js?v=56fe62cc"></script>
-<script src="game.js?v=56fe62cc"></script>
+<script>
+// Reglas y tableros de Mahjong del Patio. Sin DOM: se puede probar con node.
+// Coordenadas en medias fichas: una ficha ocupa 2x2. "ox,oy|fila/fila" describe una capa.
+// Todos los tableros caben en 5 columnas por 5 filas: así las fichas salen grandes en el móvil.
+const COLS = 5, ROWS_MAX = 5;
+const BOARDS = [
+  ['La maceta', ['0,0|####/####/.##./.##.', '2,1|##/##']],
+  ['La fuente', ['0,0|.##./####/####/####/.##.', '2,2|##/##/##', '3,3|#/#']],
+  ['El balcón', ['0,0|#####/#####/#####/#####', '2,2|###/###']],
+];
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffled(list, r) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Los tres primeros niveles: tableros de BOARDS. Del 4 al 500: formas simétricas generadas, siempre las mismas para cada número.
+const LEVELS = 500, grown = new Map();
+function growBoard(b) {
+  if (grown.has(b)) return grown.get(b);
+  const r = rng(b * 104729 + 86), any = a => a[Math.floor(r() * a.length)], n = b + 1;
+  const target = Math.round((n < 25 ? 22 + n * .5 : 34 + 24 * n / LEVELS) + (n < 10 ? 0 : n % 10 === 0 ? 8 : (n % 5) * 2 - 4));
+  const ROWS = [[1, 1, 1], [1, 1, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1], [1, 0, 1], [1, 1, 0]], mid = COLS - 1; // [borde, intermedia, centro]
+  let best = null;
+  for (let go = 0; go < 120; go++) {
+    const rows = any([4, 5, 5, 5]), vs = r() < .65, plan = [];
+    for (let j = 0; j < rows; j++) plan.push(vs && j >= rows / 2 ? plan[rows - 1 - j] : any(ROWS));
+    let layer = [];
+    plan.forEach((p, j) => p.forEach((on, i) => { if (on) { layer.push({ x: i * 2, y: j * 2, z: 0 }); if (i < 2) layer.push({ x: 2 * mid - i * 2, y: j * 2, z: 0 }); } }));
+    // una sola pieza: todas las fichas de abajo se tocan por un lado
+    const seen = new Set([layer[0]]);
+    for (const t of seen) layer.forEach(o => { if (Math.abs(o.x - t.x) + Math.abs(o.y - t.y) === 2) seen.add(o); });
+    if (seen.size < layer.length || layer.length < 11 || layer.length > target - 6) continue;
+    let out = layer.slice(), z = 1;
+    for (let k = 0; k < 9 && z < 5 && out.length < target; k++) {
+      const under = new Set();
+      layer.forEach(t => [0, 1].forEach(i => [0, 1].forEach(j => under.add((t.x + i) + ',' + (t.y + j)))));
+      const fits = (x, y) => [0, 1].every(i => [0, 1].every(j => under.has((x + i) + ',' + (y + j))));
+      const [ox, oy] = any([[0, 0], [0, 1], [1, 0], [1, 1], [1, 1]]), groups = new Map();
+      for (let y = oy; y <= rows * 2 - 2; y += 2) for (let x = ox; x <= mid; x += 2) {
+        if (!fits(x, y) || !fits(2 * mid - x, y)) continue;
+        const key = x + ',' + (vs ? Math.min(y, rows * 2 - 2 - y) : y);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ x, y, z }); if (x !== mid) groups.get(key).push({ x: 2 * mid - x, y, z });
+      }
+      const next = [];
+      for (const g of shuffled([...groups.values()], r)) if (r() < .82 && out.length + next.length + g.length <= target + 2) next.push(...g);
+      if (!next.length) continue;
+      out = out.concat(next); layer = next; z++;
+    }
+    if (out.length % 2) {
+      const i = out.findIndex(t => t.x === mid && !out.some(o => o.z > t.z && near(o, t)));
+      if (i < 0) continue;
+      out.splice(i, 1);
+    }
+    if (freeOf(out).length < 2 * START) continue; // tiene que caber el arranque de START jugadas
+    if (!best || Math.abs(out.length - target) < Math.abs(best.length - target)) best = out;
+    if (Math.abs(best.length - target) <= 2) break;
+  }
+  const mx = Math.min(...best.map(t => t.x)), my = Math.min(...best.map(t => t.y));
+  best = best.map(t => ({ x: t.x - mx, y: t.y - my, z: t.z }));
+  grown.set(b, best);
+  return best;
+}
+
+// Devuelve los huecos {x,y,z} de un tablero; mirror lo voltea en horizontal.
+function slots(board, mirror) {
+  if (board >= BOARDS.length) return growBoard(board).map(s => ({ ...s }));
+  const out = [];
+  BOARDS[board][1].forEach((layer, z) => layer.split(';').forEach(part => {
+    const [pos, rows] = part.split('|'), [ox, oy] = pos.split(',').map(Number);
+    rows.split('/').forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') out.push({ x: ox + i * 2, y: oy + j * 2, z }); }));
+  }));
+  const w = Math.max(...out.map(s => s.x)) + 2;
+  return mirror ? out.map(s => ({ ...s, x: w - 2 - s.x })) : out;
+}
+
+const near = (a, b) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
+// 'libre', 'tapada' (algo encima) o 'encajada' (vecinas a los dos lados)
+function stateOf(t, live) {
+  let l = false, r = false;
+  for (const b of live) {
+    if (b === t) continue;
+    if (b.z > t.z && near(b, t)) return 'tapada';
+    if (b.z === t.z && Math.abs(b.y - t.y) < 2) { if (b.x === t.x - 2) l = true; else if (b.x === t.x + 2) r = true; }
+  }
+  return l && r ? 'encajada' : 'libre';
+}
+const freeOf = live => live.filter(t => stateOf(t, live) === 'libre');
+
+function pairsOf(live) {
+  const f = freeOf(live), out = [];
+  for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (f[i].k === f[j].k) out.push([f[i], f[j]]);
+  return out;
+}
+
+// Jugadas a la vista: parejas que se pueden hacer ahora mismo sin destapar nada
+const START = 3;
+function playsOf(live) {
+  const n = {};
+  freeOf(live).forEach(t => { n[t.k] = (n[t.k] || 0) + 1; });
+  return Object.values(n).reduce((s, c) => s + Math.floor(c / 2), 0);
+}
+// Las fichas con las que se abre la partida: START parejas que ya están libres al empezar
+const opening = (tiles, r) => shuffled(freeOf(tiles), r).slice(0, 2 * Math.min(START, Math.floor(freeOf(tiles).length / 2), tiles.length / 2));
+
+// Reparte dibujos jugando la partida al revés: así siempre existe solución.
+// kinds: un dibujo por pareja. Devuelve true si lo consigue.
+function deal(tiles, kinds, r, tries = 400) {
+  for (let n = 0; n < tries; n++) {
+    let live = tiles.slice(), ok = true;
+    const order = [], first = n < tries * .7 ? opening(tiles, r) : [];
+    for (let i = 0; i < first.length; i += 2) order.push([first[i], first[i + 1]]);
+    live = live.filter(t => !first.includes(t));
+    while (live.length) {
+      const f = freeOf(live);
+      if (f.length < 2) { ok = false; break; }
+      const top = Math.max(...f.map(t => t.z));
+      const a = r() < .5 ? f.filter(t => t.z === top)[0] : f[Math.floor(r() * f.length)];
+      const rest = f.filter(t => t !== a), b = rest[Math.floor(r() * rest.length)];
+      order.push([a, b]);
+      live = live.filter(t => t !== a && t !== b);
+    }
+    if (!ok) continue;
+    const ks = shuffled(kinds, r);
+    order.forEach(([a, b], i) => { a.k = b.k = ks[i]; a.s = 2 * i; b.s = 2 * i + 1; });
+    return true;
+  }
+  return false;
+}
+
+// Reparto difícil: simula a quien juega con la bandeja llena y pone la segunda ficha de cada pareja
+// donde aún no se veía al coger la primera. depth: huecos que hay que llegar a usar. Siempre hay solución.
+function dealHard(tiles, kinds, r, depth, bury) {
+  const ks = shuffled(kinds, r), seen = new Map(), open = [];
+  let live = tiles.slice(), left = kinds.length;
+  const any = a => a[Math.floor(r() * a.length)], first = opening(tiles, r);
+  freeOf(tiles).forEach(t => seen.set(t, 0));
+  first.forEach((t, i) => { if (i % 2 === 0) left--; t.k = ks[left]; t.s = i; });
+  live = live.filter(t => !first.includes(t));
+  for (let s = first.length; live.length; s++) {
+    const f = freeOf(live);
+    f.forEach(t => { if (!seen.has(t)) seen.set(t, s); });
+    let t;
+    if (open.length && (open.length >= depth || !left || r() > .85)) {
+      const g = open.splice(r() < .7 ? 0 : Math.floor(r() * open.length), 1)[0], hidden = f.filter(x => seen.get(x) > g.s);
+      t = hidden.length && r() < bury ? any(hidden) : any(f);
+      t.k = g.k;
+    } else {
+      t = any(f); t.k = ks[--left]; open.push({ k: t.k, s });
+    }
+    t.s = s; live = live.filter(x => x !== t);
+  }
+}
+
+// Primeros niveles: cada dibujo sale dos veces y es imposible atascarse. Luego, hasta cuatro.
+// groups: listas de dibujos (clásicas, chinas…). Se alternan para que haya de todas en cada tablero.
+function mixKinds(groups, r) {
+  const g = groups.map(l => shuffled(l, r)), out = [];
+  while (g.some(l => l.length)) g.forEach(l => { if (l.length) out.push(l.pop()); });
+  return out;
+}
+function newTiles(board, mirror, seed, level, groups, hard) {
+  const r = rng(seed), tiles = slots(board, mirror), pairs = tiles.length / 2;
+  const mix = hard ? 0 : Math.min(1, Math.max(0, (level - 4) / 16));
+  const distinct = Math.min(groups.flat().length, Math.max(4, Math.round(pairs * (1 - .42 * mix))));
+  const pool = mixKinds(groups, r).slice(0, distinct);
+  const kinds = Array.from({ length: pairs }, (_, i) => pool[i % distinct]);
+  tiles.forEach((t, i) => { t.id = i; });
+  if (hard) dealHard(tiles, kinds, r, level < 2 ? 2 : level < 8 ? 3 : 4, Math.min(1, .5 + level * .06));
+  else if (!deal(tiles, kinds, r)) throw new Error('sin solución: ' + board);
+  return tiles;
+}
+
+// Baraja lo que queda. Si la forma no tiene arreglo (fichas apiladas), las extiende en llano.
+function reshuffle(live, r, width) {
+  const kinds = [];
+  const byKind = {};
+  live.forEach(t => { byKind[t.k] = (byKind[t.k] || 0) + 1; });
+  for (const k in byKind) for (let i = 0; i < byKind[k] / 2; i++) kinds.push(+k);
+  if (deal(live, kinds, r, 60)) return false;
+  const cols = Math.min(4, width / 2), ox = Math.floor((width - cols * 2) / 2);
+  live.forEach((t, i) => { t.x = ox + (i % cols) * 2; t.y = Math.floor(i / cols) * 2; t.z = 0; });
+  deal(live, kinds, r);
+  return true;
+}
+
+// Bandeja: caben CAP fichas; dos iguales se van. Llena, solo admite una pareja de las que tiene.
+const CAP = 4;
+const canTake = (t, hold) => hold.includes(t.k) || hold.length < CAP;
+const isStuck = (board, hold) => board.length > 0 && !freeOf(board).some(t => canTake(t, hold));
+
+// Pista: lista de fichas que conviene tocar ahora (una o dos). Busca un camino que gane.
+function bestMove(board, hold, r, tries = 60) {
+  const options = (cur, h) => {
+    const f = freeOf(cur), m = f.filter(t => h.includes(t.k));
+    if (m.length) return m.map(t => [t]);
+    if (h.length >= CAP) return [];
+    const p = pairsOf(cur);
+    return p.length ? p : f.map(t => [t]);
+  };
+  // Si la solución con la que se repartió sigue valiendo, se sigue esa
+  if (board.length && board.every(t => t.s >= 0)) {
+    const o = board.slice().sort((a, b) => a.s - b.s);
+    let h = hold.slice(), ok = true;
+    for (const t of o) { if (!canTake(t, h)) { ok = false; break; } h = h.includes(t.k) ? h.filter(k => k !== t.k) : [...h, t.k]; }
+    if (ok) return o[1] && o[0].k === o[1].k && !hold.includes(o[0].k) ? [o[0], o[1]] : [o[0]];
+  }
+  const first = options(board, hold);
+  if (first.length < 2) return first[0] || null;
+  for (let n = 0; n < tries; n++) {
+    let cur = board, h = hold.slice(), start = null;
+    while (cur.length) {
+      const o = start ? options(cur, h) : first;
+      if (!o.length) break;
+      const mv = o[Math.floor(r() * o.length)];
+      start = start || mv;
+      mv.forEach(t => { h = h.includes(t.k) ? h.filter(k => k !== t.k) : [...h, t.k]; });
+      cur = cur.filter(t => !mv.includes(t));
+    }
+    if (!cur.length) return start;
+  }
+  return first[0];
+}
+// Laberinto de n x n sin vueltas: de una casilla a otra solo hay un camino. open: salidas de cada casilla
+// (1 arriba, 2 derecha, 4 abajo, 8 izquierda). Se sale de la 0 y la meta es la más lejana.
+function maze(n, r) {
+  const open = Array(n * n).fill(0), step = [-n, 1, n, -1], seen = new Set([0]), stack = [0];
+  const inside = (c, d) => d === 0 ? c >= n : d === 1 ? c % n < n - 1 : d === 2 ? c < n * (n - 1) : c % n > 0;
+  while (stack.length) {
+    const c = stack[stack.length - 1], ways = [0, 1, 2, 3].filter(d => inside(c, d) && !seen.has(c + step[d]));
+    if (!ways.length) { stack.pop(); continue; }
+    const d = ways[Math.floor(r() * ways.length)], o = c + step[d];
+    open[c] |= 1 << d; open[o] |= 1 << (d + 2) % 4; seen.add(o); stack.push(o);
+  }
+  const m = { n, open, end: 0 };
+  let far = 0;
+  for (let c = 1; c < n * n; c++) { const l = mazeWay(m, 0, c).length; if (l > far) { far = l; m.end = c; } }
+  return m;
+}
+// Casillas que hay que pisar para ir de a hasta b, sin contar a
+function mazeWay(m, a, b) {
+  const step = [-m.n, 1, m.n, -1], from = new Map([[a, -1]]), out = [];
+  for (const c of from.keys()) { if (c === b) break; for (let d = 0; d < 4; d++) if (m.open[c] & (1 << d) && !from.has(c + step[d])) from.set(c + step[d], c); }
+  for (let c = b; c !== a && c !== undefined; c = from.get(c)) out.unshift(c);
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { COLS, ROWS_MAX, BOARDS, LEVELS, CAP, rng, slots, near, stateOf, freeOf, pairsOf, playsOf, START, canTake, isStuck, newTiles, reshuffle, bestMove, maze, mazeWay };
+
+// Dibujos originales de las fichas (lienzo 60x60) y de las macetas del patio (80x100).
+const C = { az: '#1f4fa8', cl: '#7fb2ea', ro: '#d42a41', ve: '#2f8a4a', vo: '#1d6335', am: '#f6bd23', na: '#ee7a1d', mo: '#74389c', ma: '#8a4b2a', te: '#12858f', rs: '#ef6fa3', ne: '#2b2b38', bl: '#ffffff', ba: '#c4663c' };
+const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i * 360 / n, i)).join('');
+const leaf = (x, y, a, s = 1, c = C.ve) => `<path transform="translate(${x} ${y}) rotate(${a}) scale(${s})" d="M0 0Q8-9 18 0 8 9 0 0z" fill="${c}"/><path transform="translate(${x} ${y}) rotate(${a}) scale(${s})" d="M2 0H14" stroke="#0003" stroke-width="1.5"/>`;
+
+const MOTIFS = [
+  ['limón', `<path d="M30 14Q34 6 44 7" stroke="${C.vo}" stroke-width="3" fill="none"/>${leaf(36, 9, 12, 1.1)}<g transform="rotate(-28 29 35)"><path d="M3 35q3-3 6-4 5-13 20-13t20 13q4 1 6 4-2 4-6 5-5 12-20 12T9 40q-4-1-6-5z" fill="${C.am}"/><path d="M12 41q7 8 19 7 12-1 17-9-4 13-19 13-12 0-17-11z" fill="#d99a0c"/><path d="M15 30q5-7 13-7" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".75"/></g>`],
+  ['naranja', `<circle cx="30" cy="31" r="24" fill="${C.na}"/><circle cx="30" cy="31" r="20" fill="#ffe2b0"/>${ring(8, a => `<path transform="rotate(${a} 30 31)" d="M30 28.500L24.500 15.500Q30 11 35.500 15.500z" fill="#ff9a34" stroke="#ff9a34" stroke-width="2" stroke-linejoin="round"/>`)}`],
+  ['granada', `<path d="M23 13L20 3l6 4 4-5 4 5 6-4-3 10z" fill="#a81c33"/><circle cx="30" cy="34" r="22" fill="${C.ro}"/><path d="M30 17q14 6 13 20-4 11-13 13-10-3-13-13 0-13 13-20z" fill="#ffd9c7"/>${[[30, 25], [24, 31], [36, 31], [30, 34], [23, 39], [37, 39], [30, 43]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="3.200" ry="4" fill="#b3122e"/>`).join('')}`],
+  ['aceitunas', `<path d="M6 14Q28 8 54 16" stroke="${C.ma}" stroke-width="3" fill="none"/>${leaf(12, 12, -30, .9, '#6b8f3a')}${leaf(30, 12, -24, 1, '#6b8f3a')}${leaf(42, 14, 40, .8, '#6b8f3a')}<path d="M20 12v14M38 13v18" stroke="${C.ma}" stroke-width="2"/><ellipse cx="20" cy="37" rx="10.500" ry="14" fill="#5f7a1f"/><ellipse cx="39" cy="43" rx="10.500" ry="14" fill="#3d2f4f"/><path d="M15 32q1-5 4-6M34 38q1-5 4-6" stroke="#fff" stroke-width="2.500" stroke-linecap="round" fill="none" opacity=".7"/>`],
+  ['sandía', `<path d="M4 20A28 28 0 0 0 56 20z" transform="translate(0 2)" fill="${C.vo}"/><path d="M8 20A24 24 0 0 0 52 20z" transform="translate(0 2)" fill="#d9f0b8"/><path d="M11 20A20.500 21 0 0 0 49 20z" transform="translate(0 2)" fill="#ee3f4d"/>${[[20, 27], [30, 27], [40, 27], [25, 34], [35, 34]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="1.800" ry="2.800" fill="${C.ne}"/>`).join('')}`],
+  ['uvas', `<path d="M30 14Q30 6 36 4" stroke="${C.ma}" stroke-width="3" fill="none"/>${leaf(30, 11, 196, 1.200)}${leaf(32, 10, 8, 1.200)}${[[18, 21], [30, 20], [42, 21], [24, 31], [36, 31], [30, 41], [18, 32], [42, 32], [24, 42], [36, 42], [30, 51]].map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="6.600" fill="${i % 2 ? '#8a4bb5' : C.mo}"/><circle cx="${p[0] - 2}" cy="${p[1] - 2}" r="1.600" fill="#fff" opacity=".7"/>`).join('')}`],
+  ['cerezas', `<path d="M18 38Q20 18 40 8M42 40Q44 22 40 8" stroke="${C.vo}" stroke-width="3" fill="none"/>${leaf(40, 9, 170, 1.200)}<circle cx="17" cy="43" r="12" fill="${C.ro}"/><circle cx="43" cy="45" r="12" fill="#b3122e"/><path d="M11 40q2-5 6-5M37 42q2-5 6-5" stroke="#fff" stroke-width="2.500" stroke-linecap="round" fill="none" opacity=".75"/>`],
+  ['clavel', `<path d="M30 30v27" stroke="${C.vo}" stroke-width="4"/>${leaf(30, 52, -40, .9)}${leaf(30, 52, 220, .9)}${ring(9, a => `<path transform="rotate(${a} 30 23)" d="M30 23L22 6l4 2 4-4 4 4 4-2z" fill="${C.ro}"/>`)}${ring(7, a => `<path transform="rotate(${a + 20} 30 23)" d="M30 23L25 12l5 2 5-2z" fill="#ff6b78"/>`)}<circle cx="30" cy="23" r="3" fill="#a81c33"/>`],
+  ['jazmín', `<circle cx="30" cy="30" r="27" fill="${C.vo}"/>${ring(5, a => `<path transform="rotate(${a} 30 30)" d="M30 30Q19 16 30 5 41 16 30 30z" fill="#fff"/><path transform="rotate(${a} 30 30)" d="M30 27V15" stroke="#cfe0c8" stroke-width="1.500"/>`)}<circle cx="30" cy="30" r="4.500" fill="${C.am}"/>`],
+  ['girasol', `<path d="M30 40v18" stroke="${C.vo}" stroke-width="4"/>${leaf(30, 56, -20, .9)}${leaf(30, 56, 200, .9)}${ring(12, a => `<ellipse transform="rotate(${a} 30 24)" cx="30" cy="8.500" rx="4.800" ry="8" fill="${C.am}"/>`)}<circle cx="30" cy="24" r="11" fill="#5e3216"/><circle cx="30" cy="24" r="6" fill="#7d4a24"/>`],
+  ['sardina', `<path d="M44 30L57 18v24z" fill="${C.az}"/><path d="M3 31Q18 12 46 30 18 50 3 31z" fill="#3f7ed0"/><path d="M3 31Q20 38 46 30 18 50 3 31z" fill="#bcd9f5"/><path d="M22 21q6-7 12-3z" fill="${C.az}"/><path d="M18 23q4 8 0 16" stroke="${C.az}" stroke-width="2.500" fill="none"/><circle cx="12" cy="29" r="3" fill="#fff"/><circle cx="12" cy="29" r="1.600" fill="${C.ne}"/>`],
+  ['concha', `<path d="M30 54Q2 42 5 26 9 7 30 7t25 19Q58 42 30 54z" fill="${C.rs}"/><path d="M30 52L9 25M30 52L18 13M30 52V9M30 52L42 13M30 52L51 25" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/><path d="M20 49h20l3 7H17z" fill="#cf4b82"/>`],
+  ['barca', `<path d="M29 5v34" stroke="${C.ma}" stroke-width="3"/><path d="M32 7Q50 20 50 36H32z" fill="${C.ro}"/><path d="M26 12Q12 24 11 36h15z" fill="#fff" stroke="${C.ro}" stroke-width="2"/><path d="M4 40h52q-4 13-13 13H17Q8 53 4 40z" fill="${C.az}"/><path d="M6 44h48" stroke="#fff" stroke-width="2.500"/><path d="M2 56q5-4 10 0t10 0 10 0 10 0 14 0" stroke="${C.te}" stroke-width="3" fill="none"/>`],
+  ['ancla', `<circle cx="30" cy="10" r="5.500" fill="none" stroke="${C.ne}" stroke-width="4"/><path d="M30 16v38M18 24h24" stroke="${C.ne}" stroke-width="5.500" stroke-linecap="round"/><path d="M8 36q2 18 22 19 20-1 22-19" stroke="${C.ne}" stroke-width="5.500" fill="none"/><path d="M8 29l8 11H1zM52 29l7 11H44z" fill="${C.ne}"/>`],
+  ['faro', `<path d="M22 19h16l5 36H17z" fill="#fff" stroke="#b9c3d6"/><path d="M21 26h18l1 8H20zM19 41h22l1 7H18z" fill="${C.ro}"/><path d="M21 9h18v10H21z" fill="${C.am}"/><path d="M19 9Q30-3 41 9z" fill="${C.ro}"/><path d="M18 19h24" stroke="${C.ne}" stroke-width="3"/><path d="M17 11L2 7v11zM43 11l15-4v11z" fill="#ffe07a"/><path d="M10 56h40" stroke="${C.te}" stroke-width="5" stroke-linecap="round"/>`],
+  ['ola', `<path d="M2 50Q4 12 32 10q18 0 22 16-10-8-18-2-8 7-2 15 8 9 24 9v6H2z" fill="${C.te}"/><path d="M8 48Q12 22 32 17M16 49Q18 32 28 25" stroke="#8fe0e2" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="48" cy="15" r="2.500" fill="${C.te}"/><circle cx="55" cy="20" r="2" fill="${C.te}"/>`],
+  ['sol', `${ring(8, a => `<path transform="rotate(${a} 30 30)" d="M23 15L30 1l7 14z" fill="${C.na}"/>`)}<circle cx="30" cy="30" r="16" fill="#ffb01f"/><circle cx="24.500" cy="28" r="2.200" fill="${C.ma}"/><circle cx="35.500" cy="28" r="2.200" fill="${C.ma}"/><path d="M23 34q7 7 14 0" stroke="${C.ma}" stroke-width="2.500" stroke-linecap="round" fill="none"/>`],
+  ['luna', `<circle cx="30" cy="30" r="28" fill="#23306e"/><path d="M36 8A23 23 0 1 0 50 41 19 19 0 0 1 36 8z" fill="#ffe28a"/><path d="M45 14l2 5 5 1-4 4 1 5-4-3-5 3 1-5-4-4 6-1z" fill="#fff"/>`],
+  ['azulejo', `<path d="M30 2l8 11 14-5-2 14 9 8-9 8 2 14-14-5-8 11-8-11-14 5 2-14-9-8 9-8-2-14 14 5z" fill="${C.az}"/><path d="M30 14l5 6 11-6-5 11 6 5-6 5 5 11-11-6-5 6-5-6-11 6 5-11-6-5 6-5-5-11 11 6z" fill="#fff"/><circle cx="30" cy="30" r="6.500" fill="${C.te}"/>`],
+  ['abanico', `<path d="M30 53L3 27A32 32 0 0 1 57 27z" fill="${C.ro}"/><path d="M30 53L10 33.500A23 23 0 0 1 50 33.500z" fill="#ffd34d"/><path d="M30 53L14 37A19 19 0 0 1 46 37z" fill="${C.ro}"/>${[-44, -22, 0, 22, 44].map(a => `<path transform="rotate(${a} 30 53)" d="M30 53V17" stroke="#7d1022" stroke-width="2"/>`).join('')}<circle cx="30" cy="53" r="4" fill="${C.ne}"/>`],
+  ['guitarra', `<g transform="rotate(35 30 30)"><path d="M27 1h6v28h-6z" fill="#4a2613"/><path d="M25-2h10v8H25z" fill="#2f170b"/><path d="M30 24q11 0 10 9-1 4 3 8 5 6 1 13-4 6-14 6t-14-6q-4-7 1-13 4-4 3-8-1-9 10-9z" fill="#d9893a"/><circle cx="30" cy="39" r="5.500" fill="#3a1d0e"/><path d="M24 51h12" stroke="#3a1d0e" stroke-width="3"/><path d="M28.500 2v48M31.500 2v48" stroke="#fff" stroke-width=".8"/></g>`],
+  ['botijo', `<path d="M20 18Q30-4 40 18" stroke="${C.ba}" stroke-width="5" fill="none"/><path d="M12 22l-8-8 7-4 8 9zM43 17l2-9h9l-4 13z" fill="#a34f2a"/><path d="M30 15q22 2 22 21 0 13-11 19H19Q8 49 8 36q0-19 22-21z" fill="${C.ba}"/><path d="M9 32q21 8 42 0M9 40q21 8 42 0" stroke="#fff" stroke-width="2.500" fill="none"/><path d="M15 27q4-6 10-7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5" fill="none"/>`],
+  ['chumbera', `<path d="M16 46h28l-4 12H20z" fill="${C.az}"/><ellipse cx="30" cy="34" rx="11" ry="14" fill="${C.ve}"/><ellipse cx="17" cy="21" rx="8" ry="11" transform="rotate(-24 17 21)" fill="#3da25a"/><ellipse cx="43" cy="19" rx="8" ry="11" transform="rotate(24 43 19)" fill="#3da25a"/><circle cx="12" cy="9" r="4" fill="${C.ro}"/><circle cx="49" cy="7" r="4" fill="${C.ro}"/><circle cx="30" cy="18" r="4" fill="${C.ro}"/><path d="M26 30v4M34 34v4M27 41v3M16 20v4M44 18v4" stroke="#fff" stroke-width="1.800"/>`],
+  ['mariposa', `<path d="M29 28Q14 2 4 12q-5 14 24 20zM31 28Q46 2 56 12q5 14-24 20z" fill="${C.mo}"/><path d="M28 32Q6 36 11 50q10 8 18-14zM32 32q22 4 17 18-10 8-18-14z" fill="${C.na}"/><circle cx="14" cy="17" r="4" fill="#ffd34d"/><circle cx="46" cy="17" r="4" fill="#ffd34d"/><path d="M30 20v28" stroke="${C.ne}" stroke-width="4.500" stroke-linecap="round"/><path d="M30 20q-2-10-8-13M30 20q2-10 8-13" stroke="${C.ne}" stroke-width="2" fill="none"/>`],
+  ['abeja', `<ellipse cx="22" cy="17" rx="8" ry="13" transform="rotate(-20 22 17)" fill="#bfe0fb" stroke="#7ba9d4"/><ellipse cx="38" cy="17" rx="8" ry="13" transform="rotate(20 38 17)" fill="#bfe0fb" stroke="#7ba9d4"/><ellipse cx="30" cy="37" rx="22" ry="15" fill="${C.am}"/><path d="M24 23q-4 14 0 28M34 22q-4 15 0 30M43 25q-3 12 0 24" stroke="${C.ne}" stroke-width="5" fill="none"/><circle cx="14" cy="34" r="2.600" fill="${C.ne}"/><path d="M52 37l7 0" stroke="${C.ne}" stroke-width="3" stroke-linecap="round"/>`],
+  ['gato', `<path d="M8 6l14 10h16L52 6v28q0 20-22 20T8 34z" fill="${C.ne}"/><path d="M12 14l6 5-6 5zM48 14l-6 5 6 5z" fill="${C.rs}"/><ellipse cx="21" cy="31" rx="5" ry="5.500" fill="#a7e04a"/><ellipse cx="39" cy="31" rx="5" ry="5.500" fill="#a7e04a"/><path d="M21 27v8M39 27v8" stroke="#111" stroke-width="2.500"/><path d="M27 39h6l-3 4z" fill="${C.rs}"/><path d="M24 40L6 38M24 43L8 47M36 40l18-2M36 43l16 4" stroke="#fff" stroke-width="1.600"/>`],
+  ['golondrina', `<path d="M4 14Q22 12 30 25 38 4 57 5 46 16 43 29q-2 12-14 15L10 57l5-13-13-1q14-4 18-13Q15 20 4 14z" fill="#25356f"/><path d="M42 30q-2 11-13 14-6-4-6-10 9 3 19-4z" fill="#fff"/><path d="M41 25q8-3 11 3l-9 5z" fill="${C.ro}"/><circle cx="43" cy="27" r="1.600" fill="#111"/>`],
+  ['llave', `<circle cx="30" cy="15" r="10" fill="none" stroke="#d99a0c" stroke-width="6.500"/><path d="M30 25v31" stroke="#d99a0c" stroke-width="6.500" stroke-linecap="round"/><path d="M31 42h13v5H31zM31 51h10v5H31z" fill="#d99a0c"/><circle cx="30" cy="15" r="3" fill="${C.ro}"/>`],
+  ['farol', `<path d="M30 1v7" stroke="${C.ne}" stroke-width="4"/><path d="M15 19L30 6l15 13z" fill="${C.ne}"/><path d="M15 21h30l-5 27H20z" fill="#ffd34d"/><path d="M30 26q7 9 0 17-7-8 0-17z" fill="${C.na}"/><path d="M15 20h30l-5 28H20zM30 20v5M30 44v4" stroke="${C.ne}" stroke-width="3.500" fill="none" stroke-linejoin="round"/><path d="M18 49h24v5H18z" fill="${C.ne}"/>`],
+  ['café', `<path d="M8 24h36v14q0 14-14 14h-8Q8 52 8 38z" fill="${C.te}"/><path d="M44 28q13-1 12 8-1 8-13 8" stroke="${C.te}" stroke-width="5" fill="none"/><ellipse cx="26" cy="24" rx="18" ry="5" fill="#4a2613"/><path d="M8 36q18 7 36 0" stroke="#fff" stroke-width="3" fill="none"/><path d="M19 15q-4-5 0-10M31 15q-4-5 0-10" stroke="#9aa3b5" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M4 56h46" stroke="#0b5b63" stroke-width="4" stroke-linecap="round"/>`],
+  ['corazón', `<path d="M30 55Q2 36 5 19 8 6 19 6q8 0 11 9Q33 6 41 6q11 0 14 13 3 17-25 36z" fill="${C.ro}"/><path d="M12 21q1-8 8-8" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>`],
+  ['caracol', `<path d="M2 52h42q12-3 11-18l-6-1q-1 11-12 11H14z" fill="#e6b27a"/><path d="M49 34l-1-12M55 34l4-11" stroke="#e6b27a" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="29" r="19" fill="${C.ma}"/><path d="M25 29q4-3 6 1 1 7-7 7-9-1-9-10 1-11 13-10 10 2 10 13" stroke="#ffd9a3" stroke-width="3.500" fill="none" stroke-linecap="round"/>`],
+  ['sombrilla', `<path d="M30 8v49" stroke="${C.ma}" stroke-width="4" stroke-linecap="round"/><path d="M3 32Q6 6 30 5t27 27q-7-5-13.500 0-7-5-13.500 0-7-5-13.500 0Q10 27 3 32z" fill="${C.az}"/><path d="M30 5Q17 12 16.500 32q6.500-5 13.500 0 7-5 13.500 0Q43 12 30 5z" fill="#fff"/><path d="M30 5q-5 10-4 25 2 0 4 2 2-2 4-2 1-15-4-25z" fill="${C.az}"/>`],
+  ['campana', `<path d="M10 46q6-5 6-18Q16 9 30 9t14 19q0 13 6 18z" fill="#e0a21a"/><path d="M36 11q8 5 8 17 0 13 6 18H38q2-20-2-35z" fill="#b97d0b"/><path d="M8 46h44" stroke="#8f5e05" stroke-width="5" stroke-linecap="round"/><circle cx="30" cy="53" r="5" fill="#8f5e05"/><circle cx="30" cy="6" r="4" fill="none" stroke="#8f5e05" stroke-width="3"/>`],
+  ['berenjena', `<path d="M38 15q15 12 10 27-5 14-20 13Q9 53 11 38q2-9 12-12 8-3 15-11z" fill="#56267a"/><path d="M17 38q1-6 7-8" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".6" fill="none"/><path d="M29 13q4-6 11-4l5-7 4 3-4 7q5 5 3 12-6-1-9-5-6 1-10-6z" fill="${C.ve}"/>`],
+  ['pimiento', `<path d="M39 14q9 5 6 18-5 19-31 25-6 0-3-4 16-7 14-26 0-12 14-13z" fill="${C.ro}"/><path d="M36 20q-5 4-4 12" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7" fill="none"/><path d="M27 17q5-8 13-6l4-8 5 2-4 8q4 4 3 9-5-3-9-2-6-4-12-3z" fill="${C.ve}"/>`],
+];
+const motif = i => `<svg viewBox="0 0 60 ${MOTIFS[i][2] || 60}" aria-hidden="true"><use href="#m${i}"/></svg>`;
+
+const blob = (pts, c) => pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${c}"/>`).join('') + pts.map(p => `<path d="M${p[0] - p[2] * .6} ${p[1] - p[2] * .1}q${p[2] * .1}-${p[2] * .55} ${p[2] * .7}-${p[2] * .6}" stroke="#fff" stroke-opacity=".32" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M${p[0] + p[2] * .1} ${p[1] + p[2] * .7}q${p[2] * .6}-${p[2] * .1} ${p[2] * .65}-${p[2] * .75}" stroke="#06351c" stroke-opacity=".3" stroke-width="3.500" stroke-linecap="round" fill="none"/>`).join('');
+const petals = (pts, c, r = 3.200) => pts.map(p => ring(5, a => `<circle cx="${p[0]}" cy="${p[1] - r}" r="${r}" fill="${c}" transform="rotate(${a} ${p[0]} ${p[1]})"/>`) + `<circle cx="${p[0]}" cy="${p[1]}" r="${r * .6}" fill="#ffe28a"/>`).join('');
+const BUSH = [[24, 42, 15], [40, 32, 17], [57, 42, 15], [40, 48, 16]], F6 = [[22, 34], [38, 22], [56, 33], [31, 45], [48, 44], [62, 48]];
+const PLANTS = [
+  ['un geranio rojo', blob(BUSH, C.ve) + petals(F6, C.ro)],
+  ['una gitanilla rosa', blob(BUSH, '#3da25a') + petals(F6, C.rs)],
+  ['un jazmín', blob(BUSH, C.vo) + petals(F6, '#fff', 3.600)],
+  ['un limonero', `<path d="M40 60V36" stroke="${C.ma}" stroke-width="5"/>` + blob([[26, 32, 14], [40, 20, 16], [55, 32, 14], [40, 36, 14]], C.ve) + [[26, 32], [41, 18], [54, 34], [40, 40]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="4.500" ry="5.800" fill="${C.am}"/>`).join('')],
+  ['un girasol', `<path d="M40 60V28M40 52q-12-2-14-12M40 54q12-2 14-12" stroke="${C.vo}" stroke-width="4" fill="none"/>` + ring(12, a => `<ellipse cx="40" cy="10" rx="4.500" ry="8" fill="${C.am}" transform="rotate(${a} 40 25)"/>`) + `<circle cx="40" cy="25" r="10" fill="#5e3216"/>`],
+  ['una lavanda', [18, 27, 36, 45, 54, 63].map((x, i) => `<path d="M40 60Q${(x + 40) / 2} 44 ${x} ${20 + (i % 2) * 6}" stroke="${C.ve}" stroke-width="2.500" fill="none"/><ellipse cx="${x}" cy="${20 + (i % 2) * 6}" rx="4.500" ry="11" fill="#8c5cc9"/>`).join('')],
+];
+const pot = n => {
+  const c = [['#2a5fc0', '#1c4694'], ['#cf6d40', '#a85029'], ['#12858f', '#0b626a']][n % 3];
+  return `<svg viewBox="0 0 80 100" aria-hidden="true"><path d="M27 66h40l-6 32H33z" fill="#1c2f5a" opacity=".16" transform="translate(7 4)"/>${PLANTS[n % PLANTS.length][1]}<path d="M18 60h44l-6 34q-1 4-5 4H29q-4 0-5-4z" fill="${c[0]}"/><path d="M48 60h14l-6 34q-1 4-5 4h-7z" fill="${c[1]}"/><path d="M15 57h50v9H15z" fill="${c[0]}"/><path d="M50 57h15v9H50z" fill="${c[1]}"/><path d="M23 69l3 20" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".45"/><path d="M18 66h44v3H18.600z" fill="#00000038"/><path d="M22 78h36" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" opacity=".8"/></svg>`;
+};
+
+// Fichas clásicas de mahjong (34), motivos chinos (18) y caballitos de mar (6), dibujados para este juego.
+// En juego: bambúes y círculos (18), motivos chinos y caballitos. Se añaden detrás de los 36 dibujos del patio para no cambiar los números ya guardados.
+const PATIO = MOTIFS.map((_, i) => i);
+const GROUPS = (() => {
+  const AZ = '#1c4a9c', VE = '#1f7a43', RO = '#c8202f', HU = '#fdfdf8', OR = '#e0a21a', NE = '#24242e';
+  const NUM = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
+  const han = (c, y, size, fill) => `<text x="30" y="${y}" font-size="${size}" text-anchor="middle" fill="${fill}" font-weight="900" font-family="'Noto Serif TC','Songti TC','PMingLiU','Noto Serif CJK TC',serif">${c}</text>`;
+  const mark = c => `<text x="2" y="13" font-size="15" font-weight="700" fill="#5d6b8a" font-family="'Atkinson Hyperlegible',Verdana,sans-serif">${c}</text>`;
+  const disc = (x, y, r, c, d = c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * .76}" fill="${HU}"/><circle cx="${x}" cy="${y}" r="${r * .58}" fill="${d}"/>` + ring(4, a => `<circle cx="${x}" cy="${y - r * .3}" r="${r * .13}" fill="${HU}" transform="rotate(${a} ${x} ${y})"/>`);
+  const cane = (x, y, h, c, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-3.200" y="${-h / 2}" width="6.400" height="${h}" rx="2.500" fill="${c}"/>${[-h / 2, -1.6, h / 2 - 3.2].map(v => `<rect x="-4.800" y="${v}" width="9.600" height="3.200" rx="1.600" fill="${c}"/>`).join('')}<path d="M-.8 ${-h / 2 + 4.5}V-3M-.8 3V${h / 2 - 4.5}" stroke="#fff" stroke-width="1.500" opacity=".65"/></g>`;
+  const grid = (xs, ys, f) => ys.map((y, j) => xs.map((x, i) => f(x, y, i, j)).join('')).join('');
+
+  const circles = [
+    `<circle cx="30" cy="34" r="26" fill="${VE}"/><circle cx="30" cy="34" r="22.500" fill="${HU}"/>${ring(8, a => `<ellipse cx="30" cy="19" rx="4.600" ry="6.500" fill="${RO}" transform="rotate(${a} 30 34)"/>`)}<circle cx="30" cy="34" r="9.500" fill="${AZ}"/><circle cx="30" cy="34" r="6" fill="${HU}"/><circle cx="30" cy="34" r="3" fill="${RO}"/>`,
+    disc(30, 17, 13, VE) + disc(30, 51, 13, AZ),
+    disc(14, 13, 10.5, AZ) + disc(30, 34, 10.5, RO) + disc(46, 55, 10.5, VE),
+    disc(16, 17, 12, AZ) + disc(44, 17, 12, VE) + disc(16, 51, 12, VE) + disc(44, 51, 12, AZ),
+    disc(14, 14, 10, AZ) + disc(46, 14, 10, VE) + disc(30, 34, 10, RO) + disc(14, 54, 10, VE) + disc(46, 54, 10, AZ),
+    grid([18, 42], [11, 34, 56], (x, y, i, j) => disc(x, y, 10, j ? RO : VE)),
+    disc(11, 9, 7.6, VE) + disc(30, 16, 7.6, VE) + disc(49, 23, 7.6, VE) + grid([18, 42], [41, 59], (x, y) => disc(x, y, 8.4, RO)),
+    grid([18, 42], [8.5, 25.5, 42.5, 59.5], (x, y) => disc(x, y, 8, AZ)),
+    grid([11, 30, 49], [11, 34, 57], (x, y, i, j) => disc(x, y, 8.8, [VE, RO, AZ][j])),
+  ];
+  const bird = `<path d="M34 40Q52 44 56 64 44 64 32 50z" fill="${VE}"/><path d="M30 42Q40 52 38 67 27 62 24 48z" fill="${AZ}"/><path d="M36 38Q54 34 60 46 50 52 34 46z" fill="${RO}"/><circle cx="50" cy="58" r="3" fill="${OR}"/><circle cx="34" cy="60" r="3" fill="${OR}"/><circle cx="53" cy="44" r="3" fill="${OR}"/><path d="M13 20Q10 44 28 48 42 48 40 36 34 24 24 24z" fill="${VE}"/><path d="M22 30q12 0 15 9-9 5-17-2z" fill="#69b36b"/><circle cx="18" cy="15" r="9.500" fill="${VE}"/><path d="M9 14L0 18l9 3z" fill="${OR}"/><circle cx="15.500" cy="13.500" r="2.600" fill="${HU}"/><circle cx="15" cy="13.500" r="1.300" fill="${NE}"/><path d="M20 7q0-6 5-6M23 8q3-5 8-3" stroke="${RO}" stroke-width="2.600" stroke-linecap="round" fill="none"/><path d="M22 48l-3 12M28 49l-2 12M12 61h20" stroke="${OR}" stroke-width="2.600" stroke-linecap="round"/>`;
+  const canes = [
+    bird,
+    cane(30, 17, 29, VE) + cane(30, 51, 29, AZ),
+    cane(30, 17, 29, AZ) + cane(16, 51, 29, VE) + cane(44, 51, 29, VE),
+    cane(16, 17, 29, VE) + cane(44, 17, 29, AZ) + cane(16, 51, 29, AZ) + cane(44, 51, 29, VE),
+    cane(11, 17, 28, VE) + cane(49, 17, 28, AZ) + cane(30, 34, 30, RO) + cane(11, 51, 28, AZ) + cane(49, 51, 28, VE),
+    grid([11, 30, 49], [17, 51], (x, y, i, j) => cane(x, y, 29, j ? AZ : VE)),
+    cane(30, 10, 18, RO) + grid([11, 30, 49], [34, 57], (x, y, i) => cane(x, y, 19, i === 1 ? AZ : VE)),
+    cane(7, 17, 28, VE) + cane(22, 17, 27, VE, 28) + cane(38, 17, 27, VE, -28) + cane(53, 17, 28, VE) + cane(7, 51, 28, AZ) + cane(22, 51, 27, AZ, -28) + cane(38, 51, 27, AZ, 28) + cane(53, 51, 28, AZ),
+    grid([11, 30, 49], [11, 34, 57], (x, y, i) => cane(x, y, 19, [VE, RO, AZ][i])),
+  ];
+  const classic = [
+    ...NUM.map((n, i) => [n + ' de caracteres', mark(i + 1) + han('一二三四五六七八九'[i], 31, 32, AZ) + han('萬', 65, 33, RO)]),
+    ...NUM.map((n, i) => [n + ' de bambú', canes[i]]),
+    ...NUM.map((n, i) => [n + ' de círculos', circles[i]]),
+    ...[['東', 'E', 'este'], ['南', 'S', 'sur'], ['西', 'O', 'oeste'], ['北', 'N', 'norte']].map(w => ['viento del ' + w[2], mark(w[1]) + han(w[0], 58, 47, NE)]),
+    ['dragón rojo', han('中', 54, 56, RO)],
+    ['dragón verde', han('發', 53, 54, VE)],
+    ['dragón blanco', `<rect x="7" y="6" width="46" height="56" rx="3" fill="none" stroke="${AZ}" stroke-width="5"/><rect x="15" y="14" width="30" height="40" rx="1" fill="none" stroke="${AZ}" stroke-width="2.500"/><path d="M7 20h8M45 20h8M7 48h8M45 48h8M21 6v8M39 6v8M21 54v8M39 54v8" stroke="${AZ}" stroke-width="2.500"/>`],
+  ].map(m => [...m, 68]);
+
+  const flower = (x, y, r, c) => ring(5, a => `<circle cx="${x}" cy="${y - r}" r="${r * .82}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`) + `<circle cx="${x}" cy="${y}" r="${r * .55}" fill="#ffd34d"/>`;
+  const china = [
+    ['farolillo', `<path d="M30 0v8" stroke="${NE}" stroke-width="3"/><path d="M20 8h20v5H20zM20 43h20v5H20z" fill="${OR}"/><ellipse cx="30" cy="28" rx="26" ry="16" fill="${RO}"/><path d="M30 12v32M21 12.500q-9 15 0 31M39 12.500q9 15 0 31" stroke="#f0a43a" stroke-width="2" fill="none"/><path d="M10 21q4-5 9-6" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6" fill="none"/><path d="M30 48v11M25 48v8M35 48v8" stroke="${RO}" stroke-width="3" stroke-linecap="round"/>`],
+    ['panda', `<circle cx="12" cy="13" r="9" fill="${NE}"/><circle cx="48" cy="13" r="9" fill="${NE}"/><ellipse cx="30" cy="32" rx="26" ry="24" fill="#fff" stroke="#c3cbd9" stroke-width="2"/><ellipse cx="19" cy="31" rx="7" ry="9" transform="rotate(28 19 31)" fill="${NE}"/><ellipse cx="41" cy="31" rx="7" ry="9" transform="rotate(-28 41 31)" fill="${NE}"/><circle cx="20" cy="30" r="2.600" fill="#fff"/><circle cx="40" cy="30" r="2.600" fill="#fff"/><path d="M25 40h10l-5 5z" fill="${NE}"/><path d="M23 47q7 5 14 0" stroke="${NE}" stroke-width="2.500" stroke-linecap="round" fill="none"/>`],
+    ['dragón dorado', `<path d="M54 40Q58 56 42 55 30 54 30 44 30 34 20 37 6 42 10 56" stroke="#b97d0b" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M54 40Q58 56 42 55 30 54 30 44 30 34 20 37 6 42 10 56" stroke="${OR}" stroke-width="8" stroke-linecap="round" stroke-dasharray="1 9" fill="none"/><path d="M46 44Q36 30 22 28L4 27q-3-6 4-9l12-2q4-12 18-10 18 4 17 22 0 10-3 16z" fill="${OR}"/><path d="M34 8Q32-1 42 0M44 10q2-9 11-7" stroke="${RO}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M50 14l9 1-5 6 6 4-7 4 4 6-8 1z" fill="${RO}"/><circle cx="32" cy="15" r="5" fill="#fff"/><circle cx="31" cy="15" r="2.500" fill="${NE}"/><path d="M6 25q10 1 20-1" stroke="${RO}" stroke-width="2.500" fill="none"/><path d="M8 18Q0 14 2 6" stroke="${RO}" stroke-width="2.500" stroke-linecap="round" fill="none"/>`],
+    ['pagoda', `<path d="M30 0v8" stroke="${OR}" stroke-width="3.500" stroke-linecap="round"/><path d="M22 14h16v10H22zM18 29h24v11H18zM14 45h32v11H14z" fill="#ffe6bd"/><path d="M30 5q7 8 18 9-3 4-8 4H20q-5 0-8-4 11-1 18-9z" fill="${RO}"/><path d="M20 22h20q6 6 14 6-3 5-9 5H15q-6 0-9-5 8 0 14-6z" fill="${RO}"/><path d="M16 38h28q6 6 15 6-3 5-10 5H11q-7 0-10-5 9 0 15-6z" fill="${RO}"/><path d="M26 56V50q4-5 8 0v6z" fill="${NE}"/><path d="M8 56h44v4H8z" fill="#8a4b2a"/>`],
+    ['loto', `<path d="M4 46q26-8 52 0-10 12-26 12T4 46z" fill="${VE}"/><path d="M30 48Q4 46 2 26q16 0 28 22zM30 48Q56 46 58 26 42 26 30 48z" fill="#f59ac0"/><path d="M30 48Q10 36 13 14 28 22 30 48zM30 48Q50 36 47 14 32 22 30 48z" fill="#ef6fa3"/><path d="M30 50Q18 28 30 5 42 28 30 50z" fill="#ffc6dc"/><path d="M30 14v24" stroke="#ef6fa3" stroke-width="2" stroke-linecap="round"/>`],
+    ['carpa', `<path d="M36 38q14 4 20 18-14 3-24-10z" fill="#f28a2e"/><path d="M28 44q2 10-6 15-4-8 0-17z" fill="#f28a2e"/><path d="M12 24L2 34q8 4 15-2zM34 14L46 6q3 9-7 14z" fill="#f28a2e"/><path d="M10 4Q30 2 37 20q4 14 0 26-14 0-22-13Q6 20 10 4z" fill="#fff" stroke="#e4a26a" stroke-width="1.500"/><path d="M10 4q12-1 19 6-6 8-18 7-2-6-1-13zM20 24q10-6 18 0 2 7 1 13-14 0-19-13z" fill="#e8541f"/><circle cx="15" cy="10" r="2.300" fill="${NE}"/><circle cx="24" cy="7" r="2.300" fill="${NE}"/>`],
+    ['tetera', `<path d="M14 24Q30-10 46 24" stroke="#8a4b2a" stroke-width="4.500" fill="none"/><path d="M46 36q8-2 7-12l6-3q2 20-13 25z" fill="${AZ}"/><path d="M8 38q0-17 22-17t22 17-13 19H21Q8 55 8 38z" fill="#fff" stroke="${AZ}" stroke-width="3"/><path d="M19 22q11-7 22 0z" fill="${AZ}"/><circle cx="30" cy="16" r="3" fill="${AZ}"/>${ring(5, a => `<ellipse cx="30" cy="33" rx="3.500" ry="5" fill="${AZ}" transform="rotate(${a} 30 39)"/>`)}<path d="M14 45q4-6 8 0M38 45q4-6 8 0" stroke="${AZ}" stroke-width="2.500" fill="none"/>`],
+    ['moneda antigua', `<circle cx="30" cy="30" r="28" fill="#b97d0b"/><circle cx="30" cy="30" r="24.500" fill="#f2c14a"/><circle cx="30" cy="30" r="21" fill="none" stroke="#b97d0b" stroke-width="2"/><path d="M21 21h18v18H21z" fill="#b97d0b"/><path d="M24 24h12v12H24z" fill="${HU}"/><path d="M26 13h8M30 11v7M26 47h8M27 43h6M13 26v8M16 27v6M47 26v8M44 27v6" stroke="#8f5e05" stroke-width="2.600" stroke-linecap="round"/>`],
+    ['nudo rojo', `<path d="M30 0v8" stroke="${RO}" stroke-width="3"/><g fill="none" stroke="${RO}" stroke-width="4"><circle cx="11" cy="25" r="6"/><circle cx="49" cy="25" r="6"/><circle cx="20" cy="13" r="5"/><circle cx="40" cy="13" r="5"/></g><path d="M30 7l18 18-18 18L12 25z" fill="${RO}"/><path d="M21 16l18 18M26 11l18 18M16 21l18 18M39 16L21 34M34 11L16 29M44 21L26 39" stroke="#ffb3a8" stroke-width="1.800"/><circle cx="30" cy="45" r="3.500" fill="${OR}"/><path d="M30 48v12M25.500 49v10M34.500 49v10" stroke="${RO}" stroke-width="3" stroke-linecap="round"/>`],
+    ['pan bao', `<g transform="translate(0 -7)"><path d="M4 34q0-15 13-17 5 0 8 5 5-8 12-5 19 1 19 17z" fill="#fff" stroke="#cfd6e2" stroke-width="1.500"/><path d="M17 17q-2 7-5 9M17 17q1 6 4 9M43 17q-3 6-5 9M43 17q2 6 5 9" stroke="#b9c1d0" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M1 32h58v10H1z" fill="#d9a65a"/><path d="M4 42h52v14q0 3-3 3H7q-3 0-3-3z" fill="#c0843a"/><path d="M4 49h52M15 42v17M30 42v17M45 42v17" stroke="#8a5a22" stroke-width="2"/></g>`],
+    ['fideos', `<path d="M38 26L52 0M45 26L60 5" stroke="#8a4b2a" stroke-width="3" stroke-linecap="round"/><path d="M8 28q2-13 11-11 6-8 13 0 9-5 12 3 8 0 8 9z" fill="#ffd97a"/><path d="M12 27q3-9 9-5t9 1 9-1 9 5" stroke="#dc9f22" stroke-width="2.400" fill="none"/><circle cx="20" cy="22" r="5" fill="#fff"/><circle cx="20" cy="22" r="2.600" fill="${C.na}"/><path d="M2 27h56q0 20-16 26v5H18v-5Q2 47 2 27z" fill="${RO}"/><path d="M5 34h50" stroke="#ffd34d" stroke-width="3"/><path d="M14 44l5-5 5 5 6-5 6 5 5-5 5 5" stroke="#ffd34d" stroke-width="2.400" fill="none"/>`],
+    ['grulla', `<circle cx="30" cy="30" r="29" fill="#4d9bd0"/><path d="M29 40v17M36 40v17M29 57h-5M36 57h-5" stroke="${NE}" stroke-width="2.400" stroke-linecap="round"/><path d="M40 26q15 3 16 19-6 1-10-2-1 3-5 3-6-8-1-20z" fill="${NE}"/><path d="M19 31q-7-7-1-14 4-4 2-7" stroke="#fff" stroke-width="5.500" stroke-linecap="round" fill="none"/><path d="M16 28q8-6 18-6 12 0 15 8-4 13-18 13-13 0-15-15z" fill="#fff"/><path d="M26 29q9 8 20 4M29 26q9 5 17 2" stroke="#b9cbe0" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="20" cy="10" r="5" fill="#fff"/><path d="M16 8q4-6 9-1z" fill="${RO}" stroke="${RO}" stroke-width="1.500"/><path d="M16 9L4 13l12 1z" fill="${OR}"/><circle cx="19" cy="10.500" r="1.200" fill="${NE}"/>`],
+    ['ciruelo en flor', `<path d="M4 58Q18 44 26 34T54 4M24 37Q12 32 8 20M38 20q10 2 16 12" stroke="#6b3a1f" stroke-width="4.500" stroke-linecap="round" fill="none"/>${flower(42, 16, 6.5, '#ef6fa3')}${flower(12, 22, 6.5, '#ef6fa3')}${flower(30, 38, 7.5, '#f0578f')}${flower(51, 36, 5.5, '#ef6fa3')}<circle cx="16" cy="44" r="3" fill="#ef6fa3"/><circle cx="54" cy="4" r="3.500" fill="#ef6fa3"/>`],
+    ['sobre rojo', `<rect x="9" y="1" width="42" height="58" rx="4" fill="${RO}"/><path d="M9 5q0-4 4-4h34q4 0 4 4v7Q30 28 9 12z" fill="#a3121f"/><circle cx="30" cy="36" r="14.500" fill="#ffd34d"/>${flower(30, 36, 5.5, RO)}<circle cx="30" cy="16" r="3.500" fill="#ffd34d"/>`],
+    ['yin y yang', `<circle cx="30" cy="30" r="28" fill="${NE}"/><path d="M30 4a26 26 0 0 1 0 52 13 13 0 0 1 0-26 13 13 0 0 0 0-26z" fill="#fff"/><circle cx="30" cy="17" r="4.500" fill="#fff"/><circle cx="30" cy="43" r="4.500" fill="${NE}"/>`],
+    ['melocotón', `<path d="M30 54Q4 50 5 28 8 10 26 12q8 0 10-8 3 8 11 11 10 5 8 17-3 18-25 22z" fill="#f7a08c"/><path d="M36 4q-9 14-5 28 1 12-1 22 22-4 25-22 1-12-8-17Q39 12 36 4z" fill="#ee6f7d"/><path d="M12 28q1-8 8-9" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".7" fill="none"/><path d="M30 55Q14 60 3 48q15-5 27 7zM30 55q14 6 27-5-14-6-27 5z" fill="${VE}"/>`],
+    ['calabaza', `<path d="M30 8Q28 2 36 1" stroke="${VE}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M30 7q11 0 11 10 0 6-4 9 15 5 15 18 0 15-22 15T8 44q0-13 15-18-4-3-4-9Q19 7 30 7z" fill="#e9a52c"/><path d="M36 8q5 3 5 9 0 6-4 9 15 5 15 18 0 14-19 15 12-10 9-21-2-8-9-11 7-8 3-19z" fill="#c67f14"/><path d="M20 26h20" stroke="${RO}" stroke-width="5" stroke-linecap="round"/><path d="M38 28l9 9M38 28l3 13" stroke="${RO}" stroke-width="3.500" stroke-linecap="round"/><path d="M15 42q1-7 7-9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".65" fill="none"/>`],
+    ['parasol de papel', `<path d="M30 6v50" stroke="#8a4b2a" stroke-width="4" stroke-linecap="round"/><path d="M30 6Q50 12 59 34 30 26 1 34 10 12 30 6z" fill="${RO}"/><path d="M30 6L15 30M30 6v22M30 6l15 24" stroke="#ffd34d" stroke-width="2"/><path d="M1 34q29-8 58 0" stroke="#ffd34d" stroke-width="3.500" stroke-linecap="round" fill="none"/>${flower(16, 23, 2.8, '#fff')}${flower(44, 23, 2.8, '#fff')}<circle cx="30" cy="5" r="3.500" fill="${OR}"/>`],
+  ];
+  // Caballitos de mar. c: color, o: oscuro, b: barriga. Miran a la izquierda; flip los gira.
+  const horse = (c, o, b, back = '', front = '', flip) => `<g${flip ? ' transform="matrix(-1 0 0 1 60 0)"' : ''}>${back}<path d="M44 22q13-2 13 8 0 9-12 9z" fill="${b}" stroke="${o}" stroke-width="2" stroke-linejoin="round"/><path d="M46 26l8 1M46 31l8 1" stroke="${o}" stroke-width="1.800" stroke-linecap="round"/><path d="M39 44Q40 56 30 61 18 66 14 57 12 49 20 48 26 48 25 54" stroke="${o}" stroke-width="9.500" stroke-linecap="round" fill="none"/><path d="M39 44Q40 56 30 61 18 66 14 57 12 49 20 48 26 48 25 54" stroke="${c}" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M26 5l4-4 3 4 5-2 1 5 5 1-1 5 4 3-3 4Q51 30 47 41 44 50 36 50 25 49 23 38 22 32 26 27 19 27 17 23L5 24Q1 24 1 20.500T5 17l11-2Q17 7 26 5z" fill="${c}" stroke="${o}" stroke-width="2.200" stroke-linejoin="round"/><path d="M27 28Q34 33 33 40 32 46 34 49 25 47 24 38 23 32 27 28z" fill="${b}"/><path d="M25 33l7 1M24 38l9 1M26 43l7 1" stroke="${o}" stroke-width="1.600" stroke-linecap="round"/><circle cx="25" cy="15" r="4.600" fill="#fff"/><circle cx="24" cy="15.500" r="2.500" fill="${NE}"/><circle cx="31" cy="21" r="2.300" fill="#ff8f9c" opacity=".8"/>${front}</g>`;
+  const bubble = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dff3ff" stroke="#4d9bd0" stroke-width="1.800"/>`;
+  const small = (x, flip, c, o) => `<g transform="matrix(${flip ? -.5 : .5} 0 0 .5 ${x} 27)">${horse(c, o, '#ffe9c9')}</g>`;
+  const sea = [
+    ['caballito de mar naranja', horse('#f58a2c', '#a84a0c', '#ffd79a')],
+    ['caballito de mar con burbujas', horse('#3f8fdc', '#174a8c', '#c9e6ff', bubble(7, 9, 4.500) + bubble(8, 36, 3.500) + bubble(14, 3, 2.500) + bubble(5, 47, 2.500), '', true)],
+    ['caballito de mar flamenco', horse('#e8407a', '#8d1442', '#ffd3e2', '', `${[[40, 30], [43, 38], [38, 44], [37, 24], [38, 14], [31, 8]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="#fff"/>`).join('')}${flower(41, 7, 5, RO)}`)],
+    ['caballito de mar cordobés', '<g transform="translate(0 5)">' + horse('#3aa866', '#14592f', '#d8f2c8', '', `<path d="M20 8L22-4q9-4 17 2l1 9z" fill="${NE}"/><path d="M20 5l20 0 0 3.500-20 0z" fill="${RO}"/><path d="M10 7q20 7 40 3" stroke="${NE}" stroke-width="4.500" stroke-linecap="round" fill="none"/>`) + '</g>'],
+    ['caballito de mar rey', '<g transform="translate(0 5)">' + horse('#8a52c4', '#45207a', '#e6d3fb', '', `<path d="M19 7L16-5l7 5 6-7 5 7 8-4-3 12z" fill="#ffcb3d" stroke="#b97d0b" stroke-width="1.800" stroke-linejoin="round"/><circle cx="29" cy="2.500" r="2.200" fill="${RO}"/>`) + '</g>'],
+    ['caballitos de mar enamorados', `<path d="M30 25Q8 13 14 3 21-5 30 5 39-5 46 3 52 13 30 25z" fill="${RO}"/><path d="M18 8q1-5 5-5" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".8" fill="none"/>${small(30, 0, '#12a5a0', '#07595a')}${small(30, 1, '#f3b01f', '#93610a')}`],
+  ].map(m => [...m, 68]);
+  const a = MOTIFS.length, all = [classic, china, sea];
+  MOTIFS.push(...all.flat());
+  let at = a;
+  const [k, c, m] = all.map(l => l.map(() => at++)); // siempre al final: las partidas guardadas usan estos números
+  // Las de letras chinas (caracteres, vientos y dragones) ya no se reparten; conservan su número y nada más
+  return [k.slice(9, 27), c, m];
+})();
+
+// Decorado: paisaje de la partida, adornos de la portada y dibujos de los retos.
+const heart = '<svg class="cor" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 55Q2 36 5 19 8 6 19 6q8 0 11 9Q33 6 41 6q11 0 14 13 3 17-25 36z" fill="currentColor"/></svg>';
+const bloom = (x, y, r, c) => ring(5, a => `<circle cx="${x}" cy="${y - r}" r="${r * .82}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`) + `<circle cx="${x}" cy="${y}" r="${r * .5}" fill="#ffe28a"/>`;
+const lantern = `<svg viewBox="0 0 60 130" aria-hidden="true"><path d="M30 0v62" stroke="#5a2c0c" stroke-width="2.500"/><path d="M19 60h22v7H19zM19 106h22v6H19z" fill="#e0a21a"/><ellipse cx="30" cy="87" rx="28" ry="21" fill="#d42a41"/><path d="M36 66.500q22 4 22 20.500t-22 20.500q12-20 0-41z" fill="#a3182b"/><path d="M30 66v42M20 67q-10 20 0 40M40 67q10 20 0 40" stroke="#ffb648" stroke-width="2" fill="none"/><path d="M8 80q3-7 9-9" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55" fill="none"/><path d="M30 112v17M25 112v12M35 112v12" stroke="#d42a41" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+const SCENE = (() => {
+  const cloud = '<path d="M10 46h118q10 0 10-9t-11-9q-1-13-15-13-6 0-10 5Q96 4 78 4 58 4 54 22q-6-6-15-3-8 3-7 11-14-3-21 4-8 8-1 12z" fill="#fff"/><path d="M62 34q0-14 13-14 11 0 11 10 0 8-8 8-6 0-6-6M100 36q0-9 8-9 7 0 7 6" fill="none" stroke="var(--s2)" stroke-width="3" stroke-linecap="round"/>';
+  const pagoda = '<g fill="var(--m3)" transform="translate(520 150)"><path d="M58 0h4v24h-4zM60 18q14 20 40 22l-10 8H30l-10-8q26-2 40-22zM38 48h44v20H38zM34 66h52q12 12 30 13l-12 10H16L4 79q18-1 30-13zM30 88h60v24H30zM26 110h68q14 14 34 15l-14 11H6l-14-11q20-1 34-15zM22 134h76v60H22z"/><path d="M50 160q10-14 20 0v30H50z" fill="var(--astro)" opacity=".75"/><path d="M52 54h6v10h-6zM64 54h6v10h-6zM40 95h8v12h-8zM56 95h8v12h-8zM72 95h8v12h-8z" fill="var(--astro)" opacity=".75"/></g>';
+  const petals = Array.from({ length: 8 }, (_, i) => `<i class="pt" style="left:${(i * 37 + 4) % 100 - 6}%;animation-duration:${13 + (i * 5) % 9}s;animation-delay:-${i * 3.1}s;scale:${.8 + (i % 3) * .25}"></i>`).join('');
+  return `<div class="astro"></div>
+  <svg class="nube n1" viewBox="0 0 140 50">${cloud}</svg><svg class="nube n2" viewBox="0 0 140 50">${cloud}</svg>
+  <svg class="montes" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax slice">
+    <path d="M0 220Q60 110 110 170 150 50 210 150 260 80 320 190 380 100 440 170 500 30 570 160 620 80 680 180 740 110 800 200V400H0z" fill="var(--m1)"/>
+    <path d="M150 97q10 16 26 14l-10 14 12 12q-26-8-44 4 4-28 16-44zM503 72q10 20 24 24l-8 12 14 14q-30-14-54-2 6-28 24-48z" fill="#fff" opacity=".35"/>
+    <path d="M0 232h800v40H0z" fill="#fff" opacity=".1"/>
+    <path d="M0 290Q80 175 160 250 230 165 300 260 380 195 450 270 540 165 620 260 700 195 800 290V400H0z" fill="var(--m2)"/>${pagoda}
+    <path d="M0 340Q120 245 240 320 340 265 460 330 580 280 700 325 760 300 800 330V400H0z" fill="var(--m3)"/>
+    <path d="M60 330l14-46 14 46zM84 326l12-38 12 38zM300 330l13-42 13 42zM700 335l14-46 14 46zM724 332l11-36 11 36z" fill="var(--m4)"/>
+    <path d="M0 378Q200 305 400 368 600 318 800 372V400H0z" fill="var(--m4)"/></svg>
+  <svg class="rama" viewBox="0 0 220 170"><path d="M-6 20Q60 26 100 60T206 92M70 38Q90 14 128 16M104 64Q104 104 134 132M150 82Q168 62 194 58" stroke="#4a2415" stroke-width="7" stroke-linecap="round" fill="none"/>${[[34, 26, 11], [72, 34, 10], [128, 16, 11], [100, 64, 12], [134, 132, 11], [112, 104, 9], [152, 84, 11], [194, 58, 10], [206, 94, 10], [170, 66, 7]].map((p, i) => bloom(p[0], p[1], p[2], i % 3 ? '#ff9dbd' : '#ffd0de')).join('')}</svg>${petals}`;
+})();
+
+// Buganvilla que cuelga del tejado: hojas y flores repartidas siempre igual
+const VINE = (() => {
+  const r = rng(41), tone = ['#e83e8c', '#d42a75', '#f56aa8', '#c21f66'], bits = [];
+  for (let i = 0; i < 150; i++) {
+    const x = r() ** 1.3 * 190, y = r() * 230 * (1 - x / 205) ** 1.15 + r() * 18, a = Math.round(r() * 360);
+    bits.push(r() < .36
+      ? `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})" d="M0 0Q8-8 17 0 8 8 0 0z" fill="${r() < .5 ? '#2f8a4a' : '#1d6335'}"/>`
+      : `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})" fill="${tone[i % 4]}">${ring(3, b => `<path d="M0 0Q-8-7 0-14 8-7 0 0z" transform="rotate(${b})"/>`)}<circle r="1.800" fill="#fff6d6"/></g>`);
+  }
+  return `<svg class="buga" viewBox="-14 -6 220 270" aria-hidden="true"><path d="M0 0Q20 110 14 215M10 0Q70 50 80 130M20 0Q120 14 165 44" stroke="#5a3a1f" stroke-width="4" fill="none"/>${bits.join('')}</svg>`;
+})();
+const WINDOW = `<svg class="ventana" viewBox="0 0 170 220" aria-hidden="true"><path d="M44 26h82v150H44z" transform="translate(9 9)" fill="#1c2f5a" opacity=".16"/><path d="M40 20h90v156H40z" fill="#1d57b8"/><path d="M48 28h74v140H48z" fill="var(--luz)"/><path d="M85 28v140M48 98h74" stroke="#1d57b8" stroke-width="6"/><path d="M4 24h34v148H4zM132 24h34v148h-34z" fill="#2a68cf"/><path d="M10 36h22M10 48h22M10 60h22M10 72h22M10 84h22M10 112h22M10 124h22M10 136h22M10 148h22M10 160h22M138 36h22M138 48h22M138 60h22M138 72h22M138 84h22M138 112h22M138 124h22M138 136h22M138 148h22M138 160h22" stroke="#123a82" stroke-width="3"/><path d="M30 176h110v10H30z" fill="#cf6d40"/><path d="M58 24v146M72 24v146M98 24v146M112 24v146" stroke="#24242e" stroke-width="3"/>${[[46, 176], [66, 170], [86, 177], [106, 170], [126, 176]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="#2f8a4a"/>` + bloom(p[0], p[1], 5, '#d42a41')).join('')}</svg>`;
+const DOOR = `<svg class="puerta" viewBox="0 0 180 300" aria-hidden="true"><path d="M8 300V96Q8 14 90 14t82 82v204z" fill="#e8c23e"/><path d="M22 300V98Q22 28 90 28t68 70v202z" fill="#123a82"/><path d="M28 300V100Q28 34 88 34v266zM92 300V34q60 0 60 66v200z" fill="#2a68cf"/><path d="M40 130h36v66H40zM104 130h36v66h-36zM40 212h36v72H40zM104 212h36v72h-36zM42 114q2-52 34-62v62zM104 114V52q32 10 34 62z" fill="#1d57b8" stroke="#123a82" stroke-width="3"/><circle cx="80" cy="204" r="5" fill="#ffcb3d"/><circle cx="100" cy="204" r="5" fill="#ffcb3d"/></svg>`;
+const KISS = `<svg class="beso" viewBox="0 0 120 110" aria-hidden="true"><path d="M60 104Q4 68 8 36 14 10 36 10q18 0 24 19Q66 10 84 10q22 0 28 26 4 32-52 68z" fill="#d42a41"/><path d="M84 10q22 0 28 26 4 32-52 68 38-40 38-68 0-18-14-26z" fill="#a3182b"/><path d="M20 38q2-15 15-17" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6" fill="none"/><path d="M34 54q14-16 22-9l4 3 4-3q8-7 22 9-14-3-26 1-12-4-26-1z" fill="#ffd3dc"/><path d="M34 54q26 11 52 0-10 24-26 24T34 54z" fill="#ffb3c4"/></svg>`;
+
+// Sonido generado por código, sin grabaciones. La música la compone el juego sobre la escala
+// pentatónica china: cítara tipo guzheng, flauta y una campana grave.
+const Sound = (() => {
+  let ctx, fx, music, timer = 0, next = 0, step = 0, song = null, wantMusic = false;
+  const cache = {}, STEP = .34, PENTA = [0, 2, 4, 7, 9];
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  const note = d => 62 + PENTA[((d % 5) + 5) % 5] + 12 * Math.floor(d / 5); // grado 0 = re4
+  const any = list => list[Math.floor(Math.random() * list.length)];
+
+  function start() {
+    if (!ctx) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return false;
+      ctx = new A();
+      fx = ctx.createGain(); fx.gain.value = .5;
+      const press = ctx.createDynamicsCompressor(); // muchos sonidos a la vez sin que chirríe
+      press.threshold.value = -14; press.ratio.value = 6; press.attack.value = .003; press.release.value = .18;
+      fx.connect(press).connect(ctx.destination);
+      music = ctx.createGain(); music.gain.value = .2; music.connect(ctx.destination);
+      const echo = ctx.createDelay(1), back = ctx.createGain(), wet = ctx.createGain();
+      echo.delayTime.value = STEP * 1.5; back.gain.value = .3; wet.gain.value = .3;
+      music.connect(echo); echo.connect(back).connect(echo); echo.connect(wet).connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    return true;
+  }
+  // Cuerda pulsada (Karplus-Strong), calculada una vez por nota
+  function string(m) {
+    if (cache[m]) return cache[m];
+    const sr = ctx.sampleRate, n = Math.round(sr / hz(m)), len = Math.floor(sr * 2.2), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = 1; i < n; i++) d[i] = (d[i] + d[i - 1]) / 2;
+    for (let i = n; i < len; i++) d[i] = .4982 * (d[i - n] + d[i - n + 1]);
+    for (let i = 0; i < len; i++) d[i] *= Math.min(1, (len - i) / (sr * .4));
+    return cache[m] = buf;
+  }
+  // bend: semitonos por debajo desde los que sube la nota, como al apretar la cuerda del guzheng
+  function pluckAt(m, t, vol, out, bend = 0) {
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = string(m); g.gain.value = vol;
+    if (bend) { s.playbackRate.setValueAtTime(2 ** (-bend / 12), t + .05); s.playbackRate.linearRampToValueAtTime(1, t + .17); }
+    s.connect(g).connect(out); s.start(t);
+  }
+  const pluck = (m, when = 0, vol = 1) => pluckAt(m, ctx.currentTime + when, vol, fx);
+  function flute(m, t, dur, vol) {
+    const o = ctx.createOscillator(), h = ctx.createOscillator(), hg = ctx.createGain(), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain(), f = hz(m);
+    o.type = 'sine'; h.type = 'triangle'; hg.gain.value = .28; v.frequency.value = 5.2;
+    for (const [x, k] of [[o, 1], [h, 2]]) { x.frequency.setValueAtTime(f * k * .89, t); x.frequency.exponentialRampToValueAtTime(f * k, t + .09); }
+    vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .009, t + dur * .7);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .1); g.gain.setValueAtTime(vol, t + dur * .6); g.gain.linearRampToValueAtTime(0, t + dur);
+    v.connect(vg); vg.connect(o.frequency); vg.connect(h.frequency); o.connect(g); h.connect(hg).connect(g); g.connect(music);
+    for (const x of [o, h, v]) { x.start(t); x.stop(t + dur + .05); }
+  }
+  function gong(t, vol, out) {
+    [[1, 1], [1.48, .5], [2.03, .45], [2.74, .3], [3.6, .16]].forEach(([k, a]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), len = 3.4 / Math.sqrt(k);
+      o.frequency.setValueAtTime(98 * k * 1.02, t); o.frequency.exponentialRampToValueAtTime(98 * k, t + .5);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + len);
+      o.connect(g).connect(out); o.start(t); o.stop(t + len);
+    });
+  }
+  function knock(f, vol, dur = .07) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .6, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(fx); o.start(t); o.stop(t + dur);
+  }
+  function burst() {
+    const len = Math.floor(ctx.sampleRate * .22), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .8; g.gain.value = .5; s.buffer = b; s.connect(f).connect(g).connect(fx); s.start();
+  }
+
+  // Campanilla: brillo de premio
+  function bell(m, when = 0, vol = .3, len = .9) {
+    const t = ctx.currentTime + when, f = hz(m);
+    [[1, 1, 1], [2.76, .35, .5], [5.4, .14, .25]].forEach(([k, a, l]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + .004); g.gain.exponentialRampToValueAtTime(.0005, t + len * l);
+      o.connect(g).connect(fx); o.start(t); o.stop(t + len * l + .02);
+    });
+  }
+  let hiss;
+  function noise(when, dur, vol, from, to = from, q = 1) {
+    if (!hiss) { hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = ctx.currentTime + when, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = hiss; n.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    n.connect(f).connect(g).connect(fx); n.start(t, Math.random() * .7); n.stop(t + dur);
+  }
+  const palma = (when, vol = .8) => { noise(when, .012, vol * .6, 1500, 1500, 1.4); noise(when + .011, .075, vol, 1350, 1100, 1.6); };
+  function thump(when = 0, vol = .8) {
+    const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(48, t + .16);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(fx); o.start(t); o.stop(t + .2);
+  }
+  const applause = (when, dur) => { for (let t = 0; t < dur; t += .035 + Math.random() * .05) palma(when + t, .1 + Math.random() * .22 * (1 - t / dur)); };
+
+  // Un motivo son 8 tiempos: paseo por la escala que descansa en re o en la
+  function motifLine(from, end) {
+    let d = from;
+    const line = any(['x.xxx...', 'x..xx.x.', 'xxx.x...', 'x.x.xxx.', 'x...x.x.']).split('').map(c => {
+      if (c === '.') return null;
+      const now = d;
+      d = Math.max(1, Math.min(11, d + any([-2, -1, -1, 1, 1, 2])));
+      return now;
+    });
+    const last = line.reduce((p, x, i) => (x === null ? p : i), 0);
+    line[last] = end;
+    return line;
+  }
+  const compose = () => { const a = motifLine(any([5, 7, 8]), 5), b = motifLine(any([8, 9, 10]), 8), c = motifLine(any([3, 5, 6]), 3); return [a, a, b, a, c, c, b, a]; };
+  const BASS = [-5, -5, -7, -5, -6, -7, -7, -5];
+  function beat(t) {
+    const i = step % 8, bar = Math.floor(step / 8) % 8;
+    if (step % 64 === 0) { song = compose(); gong(t, .32, music); }
+    const d = song[bar][i], air = bar >= 4;
+    if (i === 0) pluckAt(note(BASS[bar]), t, .75, music);
+    if (i === 4) pluckAt(note(BASS[bar] + 3), t, .5, music);
+    if (d !== null) {
+      pluckAt(note(d), t, air ? .55 : .85, music, Math.random() < .3 ? 2 : 0);
+      if (Math.random() < .25) pluckAt(note(d - 5), t + .02, .35, music);
+      if (air && (i === 0 || i === 4)) flute(note(d + 5), t, STEP * 3.6, .2);
+    }
+    if (i === 6 && bar % 4 === 3) for (let k = 0; k < 9; k++) pluckAt(note(bar === 3 ? 2 + k : 11 - k), t + k * .06, .22 + k * .02, music); // barrido de cuerdas
+    step++;
+  }
+  function tick() {
+    if (!ctx || !wantMusic || document.hidden || ctx.state !== 'running') return;
+    if (next < ctx.currentTime) next = ctx.currentTime + .08;
+    while (next < ctx.currentTime + .45) { beat(next); next += STEP; }
+  }
+  return {
+    unlock: start,
+    on: true,
+    sleep(v) { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); },
+    setMusic(v) { wantMusic = v; clearInterval(timer); if (v) timer = setInterval(tick, 120); },
+    play(name, n = 0) {
+      if (!this.on || !start()) return;
+      // pick: cuantas más fichas en la bandeja, más agudo. match: cada pareja de la racha sube un peldaño
+      if (name === 'pick') { knock(560 + 110 * n, .55); bell(note(9 + n), .01, .1, .3); }
+      if (name === 'tap') knock(900, .16, .04);
+      if (name === 'tick') knock(1500 + 30 * n, .14, .03);
+      if (name === 'star') { bell(note(10 + n * 2), 0, .4); bell(note(12 + n * 2), .07, .3); thump(0, .4); }
+      if (name === 'ole') { [0, .17, .34, .43, .6].forEach((t, i) => palma(t, i % 2 ? .6 : .9)); [0, 2, 3, 5, 7].forEach((d, i) => bell(note(8 + Math.min(n, 3) + d), i * .06, .26)); thump(0, .7); }
+      if (name === 'gift') { noise(0, .42, .3, 400, 5000, 2); for (let i = 0; i < 6; i++) knock(300 + i * 90, .25); thump(.42, .8); [5, 7, 8, 10, 12].forEach((d, i) => { bell(note(d + 2), .42 + i * .055, .34, 1.2); pluck(note(d), .42 + i * .03, .5); }); }
+      if (name === 'sticker') [10, 12, 13, 15].forEach((d, i) => bell(note(d), i * .07, .26));
+      if (name === 'no') knock(170, .7, .12);
+      if (name === 'match') { const k = 4 + Math.min(n, 9); burst(); thump(0, .55); [0, 1, 3].forEach((d, i) => { pluck(note(k + d), i * .06); bell(note(k + d + 5), i * .06, .12 + Math.min(n, 9) * .014, .6); }); if (n > 2) palma(.18, .5); }
+      if (name === 'note') pluck(note(4 + n), 0, .9);
+      if (name === 'hint') { pluck(note(8), 0, .6); pluck(note(10), .1, .6); }
+      if (name === 'mix') for (let i = 0; i < 9; i++) pluck(note(i), i * .045, .5);
+      if (name === 'win') { gong(ctx.currentTime, .5, fx); for (let i = 0; i < 11; i++) { pluck(note(i), .15 + i * .07, .8); bell(note(i + 5), .15 + i * .07, .16); } thump(.95, .8); [5, 7, 8, 10].forEach(d => bell(note(d), .95, .24, 1.6)); applause(.95, 1.8); }
+    },
+  };
+})();
+
+// Bromas: favores a Ylay a cambio de revivir o de más ayudas. [petición, botón, cómo queda en la lista de deudas]
+const FAVORS = [
+  ['Ve a darle un beso a Ylay. Pero un beso bien dao, ¿eh?', 'Beso dao', 'Un beso'],
+  ['Dale a Ylay un abrazo de diez segundos. Sin soltar antes, que te veo.', 'Abrazo dao', 'Un abrazo de diez segundos'],
+  ['Dile a Ylay «te quiero, miarma» en voz alta y sin reírte.', 'Dicho queda', 'Un «te quiero, miarma»'],
+  ['Pregúntale a Ylay si ha comío bien hoy.', 'Preguntao', 'Preguntar si ha comío'],
+  ['Prepárale a Ylay un cafelito o algo rico.', 'Preparao', 'Un cafelito'],
+  ['Cuéntale a Ylay un chiste malo. Cuanto más malaje, mejor.', 'Contao', 'Un chiste malo'],
+  ['Échate un bailecito de diez segundos delante de Ylay. Con arte.', 'Bailao', 'Un bailecito'],
+  ['Di en voz alta que este es el mejor juego del mundo entero.', 'Lo digo y lo firmo', 'Decir que este juego es el mejor'],
+  ['Mándale a Ylay un audio cantando una copla.', 'Mandao', 'Un audio cantando una copla'],
+  ['Dale a Ylay un beso en la frente.', 'Beso dao', 'Un beso en la frente'],
+  ['Llama a Ylay na más que pa saber cómo está.', 'Ya he llamao', 'Una llamaíta'],
+  ['Promete croquetas a Ylay pa esta semana. De las buenas.', 'Prometío', 'Unas croquetas'],
+  ['Hazte una foto con Ylay poniendo caras raras.', 'Foto hecha', 'Una foto con caras raras'],
+  ['Choca los cinco con Ylay y di «¡ole!».', 'Chocaos', 'Chocar los cinco'],
+  ['Hazle a Ylay un gazpachito fresquito.', 'Hecho', 'Un gazpachito'],
+  ['Píllale a Ylay unos churros con chocolate.', 'Pillaos', 'Unos churros'],
+];
+const VERDICTS = ['Ylay dice que vale.', 'Aprobao por el tribunal de los besos.', 'Se acepta. Y con nota.', 'Venga, vale, pero se te ha escapao la risa.', 'El gato lo ha visto to. Correcto.', '¡Ole ahí! Colaaa.'];
+const CHEERS = ['Ylay te manda un beso, miarma.', 'Ylay te aplaude desde aquí: ¡ole, ole y ole!', 'Ylay ya sabía que podías. No ni na.', 'Esto se celebra con un abrazo a Ylay.', 'Ylay presume de ti por to el barrio.', 'Qué arte más grande tienes.', 'Eres un bastinazo, que lo sepas.', 'Tela marinera cómo juegas.'];
+const MEOWS = ['Miau, miarma.', 'Prrrr… qué gustito.', 'Ylay te quiere una jartá.', '¿Le has dao hoy un beso a Ylay?', 'Yo he ayudao a Ylay con las fichas. Un poquito.', 'Una partidita más y a dormir. O dos.', 'Ofú, qué caló hace aquí.', 'Estoy guarnío de no hacer na.', 'Illo, ¿hay pescaíto?', '¿Eso que huele es un puchero?', 'Aquí se está de categoría.'];
+// Gritos por racha de parejas seguidas, cada vez más grandes
+const OLES = { 4: ['¡Ole!', '¡Arsa!', '¡Ea!'], 8: ['¡Qué arte!', '¡Ole tú!', '¡Qué perita!'], 13: ['¡Bastinazo!', '¡Vaya pechá!', '¡No ni na!'], 20: ['¡Imparable!', '¡Qué fiera!'] };
+const NOPE = {
+  tapada: ['Ofú, esa tiene otra encima.', 'Quieto parao, que está tapá.', 'Esa no, miarma: tiene otra encima.'],
+  encajada: ['Esa está encajá por los dos laos.', 'No sale: tiene vecinas a los dos laos.'],
+};
+
+// Colecciones: las tonterías del todo a 1 € (una cada PRIZE niveles superados) y los cromos de las fichas.
+const PRIZE = 25, CROMO = 5; // CROMO: parejas de una ficha que hacen falta para ganar su cromo
+// [nombre, broma, dibujo 80x80]. Cada cuatro, premio gordo (niveles 100, 200, 300, 400 y 500)
+const PRIZES = (() => {
+  const N = '#24242e', R = '#d42a41', B = '#1f4fa8', Y = '#ffcb3d', G = '#2f8a4a', W = '#fff';
+  const ln = (d, c, w, x = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${x}/>`;
+  const star = (x, y, r, c) => `<path transform="translate(${x} ${y}) scale(${r})" d="M0-1L.25-.25 1 0 .25.25 0 1-.25.25-1 0-.25-.25z" fill="${c}"/>`;
+  const flip = (x, y, r, c, o) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="13" ry="28" fill="${o}"/><ellipse rx="10" ry="25" fill="${c}"/>${ln('M0-14L-9 2M0-14L9 2', W, 5)}<circle cy="-14" r="3.500" fill="${W}"/></g>`;
+  return [
+    ['un mechero con linterna', 'La linterna funciona. El mechero, no.', `<path d="M4 8l26 12v10L4 38z" fill="#ffe79a"/><rect x="28" y="24" width="26" height="50" rx="5" fill="${R}"/><rect x="28" y="24" width="8" height="50" rx="4" fill="#ff7b86"/><path d="M28 14h26v14H28z" fill="#b9c1cf"/><circle cx="48" cy="16" r="6" fill="#6d7a94"/><path d="M33 46h16v14H33z" fill="${Y}"/>${ln('M62 20l6-6M66 28h8M62 36l6 5', '#8896b3', 3)}`],
+    ['unas pinzas de la ropa', 'Vienen veinticuatro. Se parten veintitrés.', `${ln('M2 16Q40 28 78 14', '#6d7a94', 3)}${[[18, '#1f8fd6'], [40, '#ef6fa3'], [62, '#3aa866']].map(([x, c], i) => `<g transform="translate(${x} ${i === 1 ? 14 : 10})"><path d="M-7 0h6v58l-5 2z" fill="${c}"/><path d="M7 0H1v58l5 2z" fill="${c}"/><path d="M7 0H4v60l2 0z" fill="#0003"/><rect x="-9" y="20" width="18" height="6" rx="2" fill="#b9c1cf"/></g>`).join('')}`],
+    ['un abanico de plástico', 'Con la caló que hace, esto vale oro.', `<path d="M40 70L4 34Q12 12 40 10 68 12 76 34z" fill="${R}"/><path d="M40 70L14 44Q22 30 40 28 58 30 66 44z" fill="#ff7b86"/>${ln('M40 70L4 34M40 70L14 20M40 70L27 12M40 70V10M40 70L53 12M40 70L66 20M40 70L76 34', '#8f1427', 2.5)}${[[16, 30], [31, 20], [49, 20], [64, 30]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.600" fill="${W}"/>`).join('')}<circle cx="40" cy="69" r="5" fill="${Y}"/>`],
+    ['unas petazetas', 'Échatelas a la boca y escucha. Eso no se paga con dinero. Bueno, con un euro.', `<path d="M18 14l5-6 5 6 6-6 6 6 6-6 6 6 5-6 5 6v56l-5 6-5-6-6 6-6-6-6 6-6-6-5 6-5-6z" fill="#7b2fc0"/><path d="M18 20h44v44H18z" fill="#9a4be0"/><path d="M40 20l5 10 11-4-4 11 10 5-10 5 4 11-11-4-5 10-5-10-11 4 4-11-10-5 10-5-4-11 11 4z" fill="${Y}"/><path d="M40 31l4 7 7 4-7 4-4 7-4-7-7-4 7-4z" fill="${R}"/>${star(9, 22, 7, '#ff5fa8')}${star(71, 14, 8, '#35c6ee')}${star(72, 56, 6, Y)}${star(8, 60, 7, '#5fdc6a')}`, 1],
+    ['un paquete de pilas', 'Duran lo que dura un suspiro.', `<rect x="8" y="6" width="64" height="68" rx="6" fill="${Y}"/><path d="M8 12q0-6 6-6h52q6 0 6 6v8H8z" fill="${R}"/><circle cx="40" cy="13" r="3.500" fill="${W}"/>${[17, 33, 49].map(x => `<rect x="${x + 3.5}" y="26" width="7" height="5" fill="#b9c1cf"/><rect x="${x}" y="30" width="14" height="38" rx="2.500" fill="${N}"/><path d="M${x} 52h14v13q0 3-3 3h-8q-3 0-3-3z" fill="${G}"/>${ln(`M${x + 7} 37v8M${x + 3} 41h8`, W, 2.2)}`).join('')}`],
+    ['unas chanclas', 'Una del 38 y otra del 39. Pero mira qué precio.', flip(24, 42, -8, '#35a8e0', '#176a9c') + flip(56, 40, 8, '#35a8e0', '#176a9c')],
+    ['un boli de cuatro colores', 'El verde no pinta. Nunca ha pintao.', `<g transform="rotate(40 40 40)"><path d="M33 62h14l-7 16z" fill="#b9c1cf"/><rect x="31" y="20" width="18" height="44" rx="2" fill="${W}" stroke="#8896b3" stroke-width="2"/><path d="M31 8q9-8 18 0v26H31z" fill="#35a8e0"/>${[[29, R], [35, B], [41, G], [47, N]].map(p => `<rect x="${p[0]}" y="8" width="4.500" height="13" rx="2" fill="${p[1]}"/>`).join('')}</g>${ln('M6 70q6-8 11 0t11 0', G, 3, 'stroke-dasharray="1 7"')}`],
+    ['el gato de la suerte', 'Saluda a to el que entra. Más educao que muchos.', `<path d="M14 78Q8 44 28 38h24q20 6 14 40z" fill="${W}" stroke="#c9b98f" stroke-width="2"/><g class="saluda"><path d="M60 50Q74 40 70 16q-1-6-7-5-6 1-5 7 1 14-8 24z" fill="${W}" stroke="#c9b98f" stroke-width="2"/><path d="M60 14l1 4M66 13l0 4" stroke="#c9b98f" stroke-width="2"/></g><path d="M17 8l13 7h16L58 8v22Q56 48 38 48T17 30z" fill="${W}" stroke="#c9b98f" stroke-width="2"/><path d="M21 14l6 4-6 5zM54 14l-6 4 6 5z" fill="${R}"/>${ln('M25 30q4-5 8 0M43 30q4-5 8 0M34 38q2 3 4 0 2 3 4 0', N, 2.4)}<path d="M36 34h4l-2 2.500z" fill="${R}"/><path d="M22 46q16 8 32 0v6q-16 8-32 0z" fill="${R}"/><circle cx="38" cy="55" r="5" fill="${Y}" stroke="#b97d0b" stroke-width="1.500"/><ellipse cx="36" cy="69" rx="12" ry="8" fill="${Y}" stroke="#b97d0b" stroke-width="2"/>${ln('M32 69h8', '#b97d0b', 2.5)}`, 1],
+    ['un imán pa la nevera', 'Pone «Recuerdo de Málaga». Está fabricao más lejos.', `<rect x="6" y="14" width="68" height="54" rx="8" fill="#8f5e05"/><rect x="6" y="10" width="68" height="54" rx="8" fill="${Y}"/><rect x="11" y="15" width="58" height="44" rx="4" fill="#7fd0f2"/><circle cx="58" cy="25" r="6" fill="#fff3a8"/><path d="M11 42h58v13q0 4-4 4H15q-4 0-4-4z" fill="#1f8fd6"/>${ln('M14 48q5-4 10 0t10 0 10 0 10 0 10 0', W, 2.2)}<path d="M14 42q13-14 26 0z" fill="${R}"/>${ln('M27 34v20', '#8a4b2a', 2.5)}<path d="M44 50q12-9 20 0l6-4v9l-6-3q-8 8-20-2z" fill="#dfe6f2" stroke="#6d7a94" stroke-width="1.500"/><circle cx="50" cy="49" r="1.500" fill="${N}"/>`],
+    ['un pegamento de los fuertes', 'Lo pega to. Sobre to los deos.', `<g transform="rotate(-28 40 40)"><path d="M37 2h6l3 14H34z" fill="${R}"/><path d="M30 16h20v8H30z" fill="${N}"/><path d="M24 24h32l3 46H21z" fill="${Y}"/><path d="M19 68h42v8H19z" fill="#c98f22"/><path d="M27 34h26v20H27z" fill="${R}"/>${ln('M33 48l5-9 4 6 5-7', W, 3)}</g><path d="M9 16q8 10 0 13-8-3 0-13z" fill="#bfe3f7" stroke="#4d9bd0" stroke-width="1.500"/>`],
+    ['unas gafas de cerca', 'Pa ver mejor las fichas. Ya no hay excusa.', `${ln('M10 34Q14 18 24 18M70 34Q66 18 56 18', '#8d1442', 5)}<circle cx="22" cy="44" r="16" fill="#dff3ff" stroke="${R}" stroke-width="6"/><circle cx="58" cy="44" r="16" fill="#dff3ff" stroke="${R}" stroke-width="6"/>${ln('M38 42q2-4 4 0', R, 5)}${ln('M14 42q2-7 8-8M50 42q2-7 8-8', W, 4)}`],
+    ['un paraguas de un solo uso', 'Aguanta una nube. Una.', `${ln('M40 12v54q0 9-9 9-7 0-7-7', '#8a4b2a', 5)}<path d="M4 42Q8 10 40 8t36 34q-6-7-12 0-6-7-12 0-6-7-12 0-6-7-12 0-6-7-12 0-6-7-12 0z" fill="${B}"/><path d="M28 42Q28 18 40 8q12 10 12 34-6-7-12 0-6-7-12 0z" fill="${Y}"/>${ln('M40 8V3', N, 4)}${ln('M12 54l-3 7M66 54l-3 7M56 60l-3 7', '#4d9bd0', 3.5)}${ln('M64 42l10 9', N, 2.5)}`, 1],
+    ['un matamoscas', 'Arma oficial del verano andaluz.', `${ln('M44 44L70 76', '#c98f22', 6)}<g transform="rotate(-39 28 26)"><rect x="10" y="2" width="36" height="46" rx="8" fill="${G}"/>${ln('M17 10v30M24 10v30M32 10v30M39 10v30M16 14h24M16 22h24M16 30h24M16 38h24', '#bff0c8', 2)}</g><g transform="translate(62 18)"><ellipse cx="-5" cy="-4" rx="6" ry="4" fill="#bfd4ee" transform="rotate(30)"/><ellipse cx="5" cy="-4" rx="6" ry="4" fill="#bfd4ee" transform="rotate(-30)"/><ellipse rx="5" ry="7" fill="${N}"/><circle cx="-2.500" cy="-6" r="2.200" fill="${R}"/><circle cx="2.500" cy="-6" r="2.200" fill="${R}"/></g>`],
+    ['un candao', 'Se abre con mirarlo un poco fuerte.', `<path d="M24 38V26q0-16 16-16t16 16v12" stroke="#8896b3" stroke-width="8" fill="none"/><rect x="14" y="36" width="52" height="38" rx="7" fill="${Y}"/><path d="M52 36h7q7 0 7 7v24q0 7-7 7h-7z" fill="#d99a0c"/><circle cx="40" cy="51" r="6" fill="${N}"/><path d="M37 52h6l2 14H35z" fill="${N}"/>`],
+    ['una flor de plástico', 'No hay que regarla. Ya la has regao, ¿verdá?', `${ln('M40 40v24', G, 5)}<path d="M40 58q-16 2-20-12 16-2 20 12zM40 54q14 0 18-12-15-1-18 12z" fill="${G}"/>${[0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="40" cy="13" rx="8.500" ry="11" fill="#ef6fa3" stroke="#c13f78" stroke-width="1.500" transform="rotate(${a} 40 26)"/>`).join('')}<circle cx="40" cy="26" r="7.500" fill="${Y}"/><path d="M26 62h28l-4 16H30z" fill="#cf6d40"/><path d="M50 60l16 3-1 10-17-4z" fill="${W}" stroke="#8896b3" stroke-width="1.500"/><text x="51" y="70" font-size="8" font-weight="700" fill="${R}" transform="rotate(10 51 70)">1 €</text>`],
+    ['un flotador de flamenco', 'Pa la playa, pa la piscina y pal salón de tu casa.', `<ellipse cx="40" cy="62" rx="36" ry="15" fill="#e8407a"/><ellipse cx="40" cy="58" rx="36" ry="15" fill="#ff86b4"/><ellipse cx="42" cy="56" rx="19" ry="6.500" fill="#1f8fd6"/><path d="M66 52q14-6 12-18-14 2-18 14z" fill="#ff86b4" stroke="#e8407a" stroke-width="2"/>${ln('M18 54Q30 40 22 28 16 14 27 12 36 12 35 22', '#e8407a', 14)}${ln('M18 54Q30 40 22 28 16 14 27 12 36 12 35 22', '#ff86b4', 10)}<path d="M29 20h13q0 11-7 13-1-6-6-7z" fill="${N}"/><circle cx="29" cy="13" r="2.600" fill="${N}"/>${ln('M12 62q8 6 20 7', W, 3, 'opacity=".7"')}`, 1],
+    ['una calculadora', '2 + 2 = 5. Pero con mucho cariño.', `<rect x="14" y="4" width="52" height="72" rx="7" fill="#39435c"/><rect x="20" y="10" width="40" height="18" rx="3" fill="#cfe6b8"/><text x="57" y="24" font-size="12" font-weight="700" text-anchor="end" fill="${N}" font-family="monospace">2+2=5</text>${[0, 1, 2].map(j => [0, 1, 2, 3].map(i => `<rect x="${20 + i * 10.6}" y="${34 + j * 13}" width="8.200" height="9.500" rx="2" fill="${i === 3 ? R : j === 2 && i === 2 ? Y : W}"/>`).join('')).join('')}`],
+    ['un estropajo de toa la vida', 'Con esto se quita to. Hasta el dibujo de la sartén.', `<path d="M10 40L52 18l20 10v22L30 74 10 62z" fill="#c9a50c"/><path d="M10 40L52 18l20 10-42 24z" fill="#ffe26a"/><path d="M10 40l20 12v22L10 62z" fill="#f2c62e"/><path d="M10 40L52 18l20 10-42 24z" transform="translate(0 -9)" fill="#2f8a4a"/><path d="M10 31v9l20 12 42-24v-9L30 43z" fill="#1d6335"/>${ln('M22 30l5 2M34 24l5 2M46 18l5 2M34 33l5 2M46 26l5 2M58 21l3 1', '#7fcf93', 2.2)}<circle cx="18" cy="58" r="2" fill="#c9a50c"/><circle cx="24" cy="66" r="2" fill="#c9a50c"/><circle cx="66" cy="8" r="6" fill="#dff3ff" stroke="#4d9bd0" stroke-width="1.500"/><circle cx="54" cy="6" r="3.500" fill="#dff3ff" stroke="#4d9bd0" stroke-width="1.500"/>`],
+    ['unas luces de Navidad', 'Se funde una y se funden toas. En agosto siguen puestas.', `${ln('M2 14Q22 40 40 20T78 22M4 52Q24 74 44 54T78 58', '#1d6335', 3.5)}${[[13, 24, R], [28, 30, Y], [44, 17, '#1f8fd6'], [61, 13, '#ef6fa3'], [15, 60, '#1f8fd6'], [31, 64, '#ef6fa3'], [47, 52, '#8896b3'], [65, 51, Y]].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 9}" r="10" fill="${c}" opacity=".25"/><rect x="${x - 3}" y="${y - 1}" width="6" height="5" fill="#1d6335"/><path d="M${x} ${y + 18}q-6-6-5-11 1-4 5-4t5 4q1 5-5 11z" fill="${c}"/>`).join('')}`],
+    ['el bazar entero', 'Con la persiana, el hilo musical y to. Ya no te queda na por ganar, miarma.', `<path d="M6 26h68v50H6z" fill="#ffe6bd"/><path d="M4 8h72v14H4z" fill="${R}"/><text x="40" y="19" font-size="11" font-weight="700" text-anchor="middle" fill="${W}">TODO 1 €</text>${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${4 + i * 12} 22h12v10q-6 8-12 0z" fill="${i % 2 ? W : B}" stroke="${B}" stroke-width="1"/>`).join('')}<path d="M44 44h22v32H44z" fill="#8a4b2a"/><path d="M47 47h16v16H47z" fill="#bfe3f7"/><circle cx="48" cy="67" r="1.800" fill="${Y}"/><path d="M12 44h26v20H12z" fill="#bfe3f7" stroke="#8a4b2a" stroke-width="2.500"/><circle cx="19" cy="57" r="4" fill="#ef6fa3"/><path d="M26 61V50h6v11z" fill="${G}"/><circle cx="6" cy="36" r="4.500" fill="${R}"/><circle cx="74" cy="36" r="4.500" fill="${R}"/>${ln('M6 41v5M74 41v5', Y, 2.5)}`, 1],
+  ];
+})();
+// Cromos: [colección, fichas, premio de palabra al completarla]
+const SETS = (() => {
+  const [K, C, M] = GROUPS;
+  return [
+    ['Caballitos de mar', M, 'Ya tienes la playa entera.'],
+    ['Cosas de China', C, 'Has dao la vuelta al mundo sin levantarte del sofá.'],
+    ['Bambúes', K.slice(0, 9), 'El panda está que no cabe en sí.'],
+    ['Círculos', K.slice(9), 'Redondo, te ha quedao redondo.'],
+    ['Cosas del patio', PATIO, 'El patio más bonito de toa Andalucía.', 'Salen al poner «Fichas del patio» en Ajustes.'],
+  ];
+})();
+
+// Minijuegos para revivir. Cada uno: { title, text, pad, start(box, ctx) }.
+// ctx: level, won(), lost(texto), tell(texto), alive() (falso si se ha cerrado), wait(ms), calm, note(n)
+const MINIS = (() => {
+  const SEA = GROUPS[2], use = (k, x, y, w) => `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 60 ${MOTIFS[k][2] || 60}"><use href="#m${k}"/></svg>`;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  /* Laberinto: se arrastra al caballito o se usan las flechas, que lo llevan hasta el siguiente cruce */
+  function laberinto(box, ctx) {
+    const n = ctx.level < 30 ? 7 : ctx.level < 200 ? 8 : 9, m = maze(n, Math.random), U = 20, at = c => [(c % n) * U, Math.floor(c / n) * U];
+    let walls = '';
+    for (let c = 0; c < n * n; c++) {
+      const [x, y] = at(c);
+      if (x < (n - 1) * U && !(m.open[c] & 2)) walls += `M${x + U} ${y}v${U}`;
+      if (y < (n - 1) * U && !(m.open[c] & 4)) walls += `M${x} ${y + U}h${U}`;
+    }
+    const [ex, ey] = at(m.end), S = n * U;
+    box.innerHTML = `<svg class="lab" viewBox="-3 -3 ${S + 6} ${S + 6}" role="img" aria-label="Laberinto de ${n} por ${n}"><rect x="-1.500" y="-1.500" width="${S + 3}" height="${S + 3}" rx="5" fill="#d8f1fb"/><rect x="${ex + 1.5}" y="${ey + 1.5}" width="${U - 3}" height="${U - 3}" rx="4" fill="#ffd3dc"/><polyline fill="none" stroke="#f7b34c" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray=".1 7"/><path d="${walls}" stroke="#123a82" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="-1.500" y="-1.500" width="${S + 3}" height="${S + 3}" rx="5" fill="none" stroke="#123a82" stroke-width="3"/><g class="meta">${use(30, ex + 3, ey + 3, U - 6)}</g><g class="nadador">${use(SEA[0], 1.5, 1.5, U - 3)}</g></svg>`;
+    const svg = box.firstChild, me = svg.querySelector('.nadador'), line = svg.querySelector('polyline');
+    let pos = 0, dest = 0, queue = [], walked = [0], busy = false, over = false;
+    const draw = () => {
+      const [x, y] = at(pos); me.style.transform = `translate(${x}px,${y}px)`;
+      line.setAttribute('points', walked.map(c => at(c).map(v => v + U / 2).join()).join(' '));
+    };
+    async function swim() {
+      if (busy) return;
+      busy = true;
+      while (queue.length && ctx.alive()) {
+        pos = queue.shift();
+        const i = walked.indexOf(pos);
+        if (i >= 0) walked.length = i + 1; else walked.push(pos); // al volver atrás, el rastro se recoge
+        draw();
+        await ctx.wait(ctx.calm ? 20 : 60);
+        if (pos === m.end) { over = true; queue = []; if (ctx.alive()) ctx.won(); }
+      }
+      busy = false;
+    }
+    const go = way => { if (over || !way.length) return; queue.push(...way); dest = way[way.length - 1]; swim(); };
+    // Hasta tres casillas seguidas, o todo lo que se quiera en línea recta. Las paredes no se saltan.
+    function toward(c) {
+      if (c === dest) return;
+      const way = mazeWay(m, dest, c), dx = Math.abs(c % n - dest % n), dy = Math.abs(Math.floor(c / n) - Math.floor(dest / n));
+      if (way.length <= 3 || way.length === dx + dy && !(dx && dy)) go(way);
+    }
+    let held = false;
+    const cellAt = e => {
+      const r = svg.getBoundingClientRect(), k = (S + 6) / r.width, x = Math.floor(((e.clientX - r.left) * k - 3) / U), y = Math.floor(((e.clientY - r.top) * k - 3) / U);
+      return x < 0 || y < 0 || x >= n || y >= n ? -1 : y * n + x;
+    };
+    const touch = e => { const c = cellAt(e); if (c >= 0) toward(c); };
+    svg.addEventListener('pointerdown', e => { held = true; try { svg.setPointerCapture(e.pointerId); } catch {} touch(e); e.preventDefault(); });
+    svg.addEventListener('pointermove', e => { if (held) (e.getCoalescedEvents?.() || []).concat(e).forEach(touch); });
+    for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { held = false; });
+    ctx.steer = d => { // 0 arriba, 1 derecha, 2 abajo, 3 izquierda
+      if (!(m.open[dest] & (1 << d))) return ctx.tell('Por ahí hay pared, miarma.');
+      const way = [], step = [-n, 1, n, -1];
+      let c = dest, dir = d;
+      while (true) {
+        c += step[dir]; way.push(c);
+        const outs = [0, 1, 2, 3].filter(k => m.open[c] & (1 << k) && k !== (dir + 2) % 4);
+        if (c === m.end || outs.length !== 1) break;
+        dir = outs[0];
+      }
+      ctx.tell(''); go(way);
+    };
+    draw();
+  }
+
+  /* El trile: la petazeta va debajo de un cubilete */
+  function trile(box, ctx) {
+    const CUP = '<svg viewBox="0 0 80 90" aria-hidden="true"><path d="M20 6h40q5 0 6 5l11 68q1 8-7 8H10q-8 0-7-8L14 11q1-5 6-5z" fill="#c4663c"/><path d="M54 6h6q5 0 6 5l11 68q1 8-7 8H58z" fill="#a14e29"/><path d="M12 24h56M6 66h68" stroke="#ffcb3d" stroke-width="5"/><path d="M28 34l-5 24" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/></svg>';
+    box.innerHTML = `<div class="trile">${[0, 1, 2].map(i => `<button class="vaso" aria-label="Cubilete" disabled><span class="premio">${i === 1 ? `<svg viewBox="0 0 80 80">${PRIZES[3][2]}</svg>` : ''}</span><span class="cubo">${CUP}</span></button>`).join('')}</div>`;
+    const cups = [...box.querySelectorAll('.vaso')], place = [0, 1, 2], prize = cups[1];
+    const lay = () => cups.forEach((c, i) => { c.style.left = place[i] * 100 / 3 + '%'; });
+    const lock = v => cups.forEach(c => { c.disabled = v; });
+    async function round() {
+      lock(true); ctx.tell('Mira bien dónde está…');
+      cups.forEach(c => c.classList.remove('alto'));
+      await ctx.wait(350); if (!ctx.alive()) return;
+      prize.classList.add('alto'); await ctx.wait(1300); if (!ctx.alive()) return;
+      prize.classList.remove('alto'); await ctx.wait(450);
+      ctx.tell('Al liquindoi, que se mueve…');
+      const ms = Math.max(330, 560 - ctx.level * .6), turns = 4 + Math.min(4, Math.floor(ctx.level / 60));
+      box.style.setProperty('--ms', ms + 'ms');
+      for (let i = 0; i < turns; i++) {
+        if (!ctx.alive()) return;
+        const a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+        cups[a].classList.add('delante'); cups[b].classList.add('detras');
+        [place[a], place[b]] = [place[b], place[a]]; lay();
+        await ctx.wait(ms + 90); cups.forEach(c => c.classList.remove('delante', 'detras'));
+      }
+      if (!ctx.alive()) return;
+      ctx.tell('¿Dónde está la petazeta?');
+      cups.forEach((c, i) => c.setAttribute('aria-label', 'Cubilete ' + ['de la izquierda', 'del centro', 'de la derecha'][place[i]]));
+      lock(false);
+    }
+    cups.forEach(c => {
+      c.onclick = async () => {
+        lock(true); c.classList.add('alto');
+        if (c === prize) return ctx.won();
+        ctx.lost('¡Te la han colao! Otra vez, venga.');
+        await ctx.wait(600); prize.classList.add('alto');
+        await ctx.wait(1500); if (ctx.alive()) round();
+      };
+    });
+    lay(); round();
+  }
+
+  /* El compás: repetir la serie de dibujos */
+  function compas(box, ctx) {
+    const keys = [[20, 'guitarra'], [19, 'abanico'], [7, 'clavel'], [0, 'limón']], goal = ctx.level < 100 ? 4 : 5;
+    box.innerHTML = `<div class="compas">${keys.map(k => `<button aria-label="${k[1]}" disabled>${motif(k[0])}</button>`).join('')}</div>`;
+    const bs = [...box.querySelectorAll('button')], serie = [], lock = v => bs.forEach(b => { b.disabled = v; });
+    let i = 0;
+    const flash = async (k, ms) => { bs[k].classList.add('luz'); ctx.note(k * 2); await ctx.wait(ms); bs[k].classList.remove('luz'); };
+    async function show(more) {
+      lock(true); i = 0;
+      while (more && serie.length < more) { let k; do k = Math.floor(Math.random() * 4); while (k === serie[serie.length - 1]); serie.push(k); }
+      ctx.tell('Mira y escucha…');
+      await ctx.wait(750);
+      for (const k of serie) { if (!ctx.alive()) return; await flash(k, 520); await ctx.wait(190); }
+      if (!ctx.alive()) return;
+      ctx.tell(`Te toca: repite los ${serie.length}.`); lock(false);
+    }
+    bs.forEach((b, k) => {
+      b.onclick = async () => {
+        if (k !== serie[i]) { lock(true); ctx.lost('Uy, casi. Míralo otra vez.'); await ctx.wait(1300); if (ctx.alive()) show(); return; }
+        i++; const end = i === serie.length;
+        if (end) lock(true);
+        await flash(k, 230);
+        if (!end || !ctx.alive()) return;
+        if (serie.length >= goal) return ctx.won();
+        ctx.tell('¡Eso es! Ahora uno más.'); await ctx.wait(700); if (ctx.alive()) show(serie.length + 1);
+      };
+    });
+    show(2);
+  }
+
+  /* Parejas a ciegas con los caballitos */
+  function memoria(box, ctx) {
+    const deck = shuffled([...SEA, ...SEA], Math.random);
+    box.innerHTML = `<div class="memoria">${deck.map((k, i) => `<button aria-label="Carta ${i + 1}, boca abajo"><i>${motif(k)}</i></button>`).join('')}</div>`;
+    const bs = [...box.querySelectorAll('button')];
+    let up = [], left = SEA.length, busy = false;
+    bs.forEach((b, i) => {
+      b.onclick = async () => {
+        if (busy || b.classList.contains('vista')) return;
+        b.classList.add('vista'); b.setAttribute('aria-label', MOTIFS[deck[i]][0]); up.push(i);
+        if (up.length < 2) return ctx.note(1);
+        const [p, q] = up; up = [];
+        if (deck[p] === deck[q]) {
+          ctx.note(5); bs[p].classList.add('hecha'); b.classList.add('hecha');
+          ctx.tell(--left ? left === 1 ? '¡Queda una na más!' : `¡Ole! Quedan ${left} parejas.` : '');
+          if (!left) ctx.won();
+          return;
+        }
+        ctx.note(0); busy = true; ctx.tell('Esos no son iguales.');
+        await ctx.wait(950); busy = false;
+        for (const j of [p, q]) { bs[j].classList.remove('vista'); bs[j].setAttribute('aria-label', `Carta ${j + 1}, boca abajo`); }
+      };
+    });
+    ctx.tell('Seis parejas de caballitos.');
+  }
+
+  return [
+    { id: 'laberinto', title: 'El laberinto', text: 'Lleva al caballito hasta el corazón. Arrástralo con el deo o usa las flechas.', pad: true, start: laberinto },
+    { id: 'trile', title: 'El trile', text: 'No le quites el ojo a la petazeta.', start: trile, moves: true },
+    { id: 'compas', title: 'El compás', text: 'Repite los dibujos en el mismo orden.', start: compas },
+    { id: 'memoria', title: 'Parejas a ciegas', text: 'Dale la vuelta a las cartas y junta los caballitos iguales.', start: memoria },
+  ];
+})();
+const REVIVED = ['¡Ole tú! Otra vida pa ti.', '¡Eso es arte! Revives.', '¡Bastinazo! Vuelves a la mesa.', '¡No ni na! Has revivío.'];
+
+// Partida, pantallas y guardado de Mahjong del Patio.
+{
+const $ = id => document.getElementById(id), KEY = 'mahjong-del-patio', SLOTS = 18;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+let S = { level: 1, done: [], wins: 0, debts: [], revs: 0, pts: 0, best: {}, album: {}, today: '', opt: { sfx: true, music: true, dim: true, hard: true, patio: false }, game: null, park: {} };
+let els = new Map(), held = new Map(), freshPot = false, after = 1, page = 0;
+
+$('defs').innerHTML = MOTIFS.map((m, i) => `<symbol id="m${i}" viewBox="0 0 60 ${m[2] || 60}" overflow="visible">${m[1]}</symbol>`).join('');
+
+// Móviles antiguos sin <dialog>: lo justo para abrir y cerrar
+if (!('showModal' in document.createElement('dialog'))) document.querySelectorAll('dialog').forEach(d => {
+  d.classList.add('simple'); d.setAttribute('role', 'dialog');
+  Object.defineProperty(d, 'open', { get: () => d.hasAttribute('open') });
+  d.showModal = () => d.setAttribute('open', ''); d.close = () => d.removeAttribute('open');
+});
+
+/* ---------- Guardado ---------- */
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+function adopt(d) {
+  if (!d || !(d.level >= 1)) return;
+  S = { ...S, ...d, opt: { ...S.opt, ...d.opt } };
+  S.level = Math.min(S.level, LEVELS + 1);
+  S.debts = (Array.isArray(S.debts) ? S.debts : []).filter(i => FAVORS[i]);
+  S.pts = d.pts > 0 ? Math.floor(d.pts) : 0; S.best = {};
+  for (const n in d.best || {}) if ([1, 2, 3].includes(d.best[n])) S.best[n] = d.best[n];
+  S.album = {}; S.revs = d.revs > 0 ? Math.floor(d.revs) : 0;
+  for (const k in d.album || {}) if (MOTIFS[k] && d.album[k] > 0) S.album[k] = Math.min(9999, +d.album[k]);
+  if (!Array.isArray(d.done)) S.done = Array.from({ length: S.level - 1 }, (_, i) => i + 1); // de antes de los 500 niveles
+  const g = S.game, sane = x => x && x.b >= 0 && x.b < LEVELS && Array.isArray(x.tiles) && x.tiles.some(t => !t.g) && x.tiles.every(t => MOTIFS[t.k]);
+  const p = S.park || {}; S.park = {};
+  for (const m of ['level', 'hoy']) if (sane(p[m]) && Array.isArray(p[m].tray)) S.park[m] = p[m];
+  if (g && !sane(g)) S.game = null;
+  else if (g && !Array.isArray(g.tray)) { g.tray = []; g.undo = g.undo.map(u => [u, []]); } // partidas de antes de la bandeja
+  if (S.game && d.opt && d.opt.patio === undefined) { // partidas de antes de las fichas chinas
+    const to = mixKinds(GROUPS, rng(S.game.seed));
+    S.game.tiles.forEach(t => { t.k = to[t.k]; });
+    S.game.undo.forEach(u => u[0].forEach(t => { t[3] = to[t[3]]; }));
+  }
+  [S.game, S.park.level, S.park.hoy].forEach(g => { plain(g); refit(g); });
+}
+// Partidas de cuando había fichas de letras chinas: cada una pasa a ser otra que no esté ya en la mesa
+function plain(g) {
+  if (!g) return;
+  const inUse = [...PATIO, ...GROUPS.flat()], here = new Set(g.tiles.map(t => t.k)), to = new Map();
+  const spare = mixKinds(GROUPS, rng(g.seed)).filter(k => !here.has(k));
+  here.forEach(k => { if (!inUse.includes(k)) to.set(k, spare.length ? spare.shift() : GROUPS[0][to.size % 18]); });
+  if (!to.size) return;
+  g.tiles.forEach(t => { t.k = to.get(t.k) ?? t.k; });
+  (g.undo || []).forEach(u => u[0].forEach(t => { t[3] = to.get(t[3]) ?? t[3]; }));
+}
+
+// Partidas de cuando los tableros eran más anchos: lo que queda pasa al tablero nuevo del mismo nivel, con las fichas grandes
+function refit(g) {
+  if (!g || g.W <= 2 * COLS && g.H <= 2 * ROWS_MAX) return;
+  g.tray.forEach(id => { g.tiles[id].g = 0; }); g.tray = []; g.undo = [];
+  const spots = slots(g.b, false).sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x), rest = g.tiles.filter(t => !t.g).sort((a, b) => a.k - b.k);
+  while (rest.length > spots.length) rest.splice(-2).forEach(t => { t.g = 1; }); // por parejas
+  rest.forEach((t, i) => Object.assign(t, spots[i])); // de abajo arriba: ninguna queda en el aire
+  const max = k => Math.max(...rest.map(t => t[k]));
+  g.W = max('x') + 2; reshuffle(rest, Math.random, g.W);
+  g.W = max('x') + 2; g.H = max('y') + 2; g.Z = max('z');
+}
+
+/* ---------- Partidas ---------- */
+const dayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+// t.g: 0 en la mesa, 1 fuera, 2 en la bandeja
+const live = () => S.game.tiles.filter(t => !t.g);
+const hold = () => S.game.tray.map(id => S.game.tiles[id]);
+const kinds = () => hold().map(t => t.k);
+const pairsLeft = () => (live().length + S.game.tray.length) / 2;
+
+function begin(mode, b, mir, seed, level) {
+  const hard = S.opt.hard, tiles = newTiles(b, mir, seed, level, S.opt.patio ? [PATIO, GROUPS[2]] : GROUPS, hard).map(t => ({ ...t, g: 0 }));
+  const max = k => Math.max(...tiles.map(t => t[k]));
+  S.game = { mode, b, mir, seed, level, tiles, W: max('x') + 2, H: max('y') + 2, Z: max('z'), tray: [], undo: [], run: 0, pts: 0, jar: 0, used: 0, aids: hard ? { hint: 3, mix: 2, undo: 5 } : null };
+  save(); show('game', true);
+}
+// El nivel y el tablero de hoy se guardan por separado: empezar uno no borra el otro a medias
+const setAside = mode => { if (S.game && S.game.mode !== mode) S.park[S.game.mode] = S.game; };
+const enter = () => { show('game'); if (isStuck(live(), kinds())) stuck(); };
+function resume(mode) { setAside(mode); S.game = S.park[mode]; delete S.park[mode]; save(); enter(); }
+function playLevel(n) {
+  if (n > LEVELS) return acts.boards();
+  if (S.game && S.game.mode === 'level' && S.game.level === n) return enter();
+  if (!(S.game && S.game.mode === 'level') && S.park.level && S.park.level.level === n) return resume('level');
+  setAside('level'); delete S.park.level;
+  begin('level', n - 1, false, n * 7919 + 13, n);
+}
+function playToday() {
+  const k = dayKey();
+  if (S.game && S.game.mode === 'hoy' && S.game.seed === k) return enter();
+  if (S.park.hoy && S.park.hoy.seed === k) return resume('hoy');
+  setAside('hoy'); delete S.park.hoy;
+  begin('hoy', (k * 7) % LEVELS, false, k, 10);
+}
+const title = g => g.mode === 'hoy' ? 'Tablero de hoy' : g.mode === 'level' ? `Nivel ${g.level}` : BOARDS[g.b][0];
+
+/* ---------- Pantallas ---------- */
+function show(view, deal) {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('home').hidden = view !== 'home'; $('game').hidden = view !== 'game';
+  if (view === 'home') drawHome(); else drawGame(deal);
+  scrollTo(0, 0);
+}
+function drawHome() {
+  if (!S.game && S.park.level) { S.game = S.park.level; delete S.park.level; save(); }
+  const shown = S.wins ? (S.wins - 1) % SLOTS + 1 : 0, first = S.wins - shown, patio = Math.floor(first / SLOTS) + 1;
+  const hook = `<svg viewBox="0 0 80 100"><ellipse cx="44" cy="66" rx="22" ry="7" fill="none" stroke="#1c2f5a" stroke-opacity=".12" stroke-width="4"/><ellipse cx="40" cy="61" rx="22" ry="7" fill="none" stroke="#6d7a94" stroke-width="3.500"/><circle cx="40" cy="53" r="3.500" fill="#6d7a94"/></svg>`;
+  $('pots').innerHTML = Array.from({ length: SLOTS }, (_, i) => `<div${freshPot && i === shown - 1 ? ' class="new"' : ''}>${i < shown ? pot(first + i) : hook}</div>`).join('');
+  freshPot = false;
+  const h = new Date().getHours();
+  $('home').className = h >= 21 || h < 7 ? 'noche' : h >= 19 ? 'tarde' : '';
+  $('miau').hidden = true;
+  $('debt').hidden = !S.debts.length;
+  $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosita a Ylay' : `Le debes ${S.debts.length} cositas a Ylay`;
+  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas` + (S.pts ? ` · ${num(S.pts)} de arte` : '');
+  const g = S.game;
+  $('play').innerHTML = g ? `¡Sigue, miarma!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Arsa, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
+  $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganao' : 'Uno nuevo ca día'}</small>`;
+  const n = prizes();
+  $('things').innerHTML = `Colecciones<small>${n ? n === 1 ? '1 tontería' : n + ' tonterías' : 'Todo a 1 €'}</small>`;
+}
+function mini(b) {
+  const s = slots(b, false), w = Math.max(...s.map(t => t.x)) + 2, h = Math.max(...s.map(t => t.y)) + 2;
+  return `<svg viewBox="-1 -5 ${w * 5 + 2} ${h * 6.5 + 8}" aria-hidden="true">${s.map(t => `<rect x="${t.x * 5 + .4}" y="${t.y * 6.5 - t.z * 1.6 + 1.6}" width="9.200" height="12" rx="1.500" fill="#c4663c"/><rect x="${t.x * 5 + .4}" y="${t.y * 6.5 - t.z * 1.6}" width="9.200" height="12" rx="1.500" fill="${['#b7cbea', '#d9e5f6', '#fff', '#ffe9a8', '#ffcb3d'][t.z]}"/>`).join('')}</svg>`;
+}
+
+const PAGE = 20;
+function drawLevels(p) {
+  page = Math.max(0, Math.min(LEVELS / PAGE - 1, p));
+  const first = page * PAGE + 1, done = new Set(S.done);
+  $('range').textContent = `Niveles ${first} a ${first + PAGE - 1}`;
+  $('hops').innerHTML = [0, 100, 200, 300, 400].map(n => `<button data-act="jump" data-p="${n / PAGE}" aria-pressed="${Math.floor((first - 1) / 100) * 100 === n}">${n + 1}</button>`).join('');
+  $('lista').innerHTML = Array.from({ length: PAGE }, (_, i) => first + i).map(n => `<button data-act="level" data-n="${n}" class="${n === S.level ? 'ahora' : ''}">${mini(n - 1)}<span>Nivel ${n}<small>${done.has(n) ? S.best[n] ? flowers(S.best[n]) : 'Superao' : n === S.level ? 'Te toca este' : slots(n - 1).length + ' fichas'}</small></span></button>`).join('');
+  $('prev').disabled = !page; $('more').disabled = page === LEVELS / PAGE - 1;
+  $('boards').scrollTop = 0;
+}
+
+/* ---------- Tablero ---------- */
+function drawGame(deal) {
+  const g = S.game;
+  els = new Map(); held = new Map();
+  $('tray').querySelectorAll('.t').forEach(e => e.remove());
+  $('board').className = S.opt.dim ? 'dim' : '';
+  $('board').replaceChildren(...live().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x).map((t, i) => {
+    const e = document.createElement('button');
+    e.className = `t p${Math.min(4, t.z)}` + (deal ? ' in' : '');
+    if (deal) { e.style.animationDelay = i * 9 + 'ms'; setTimeout(() => e.classList.remove('in'), 460 + i * 9); }
+    e.innerHTML = `<i>${motif(t.k)}</i>`;
+    e.onclick = () => tap(t);
+    els.set(t.id, e);
+    return e;
+  }));
+  $('game').className = 'e' + (g.mode === 'level' ? Math.floor((g.level - 1) / 10) % 5 : g.seed % 5); // el paisaje cambia cada 10 niveles
+  $('name').textContent = title(g) + (g.mode === 'level' ? ` de ${LEVELS}` : '');
+  layout(); refresh();
+  say(g.mode === 'level' && g.level < 3 ? 'Toca una ficha clara y luego su pareja.' : '');
+  guide();
+}
+// Primer nivel, la primera vez: el juego señala las tres primeras parejas
+function guide() {
+  const g = S.game, left = pairsLeft();
+  if (!g || g.mode !== 'level' || g.level !== 1 || S.done.includes(1) || left < 5) return;
+  if (left === 5) { if (!g.tray.length) say('¡Mu bien! Ahora sigue tú.'); return; }
+  const p = bestMove(live(), kinds(), Math.random);
+  if (!p) return;
+  els.get(p[0].id).classList.add('hint');
+  say(kinds().includes(p[0].k) ? 'Ahora toca su pareja, la que brilla.' : 'Toca la ficha que brilla.');
+}
+function layout() {
+  const g = S.game, box = $('wrap');
+  if (!g || $('game').hidden) return;
+  const cw = box.clientWidth, ch = box.clientHeight, cols = g.W / 2, rows = g.H / 2, D = .13, wide = Math.min(120, cw / cols);
+  // si falta altura, la ficha se achata un poco para poder ser más ancha
+  const R = Math.max(1.12, Math.min(1.28, (ch / wide - (g.Z + 1.5) * D) / rows));
+  const w = Math.min(wide, ch / (rows * R + (g.Z + 1.5) * D)), h = w * R, d = w * D;
+  const ox = (cw - w * cols) / 2, oy = (ch - h * rows - d * (g.Z + 1)) / 2 + d * g.Z, st = $('board').style;
+  st.setProperty('--w', w - 3 + 'px'); st.setProperty('--fh', h - d - 2 + 'px'); st.setProperty('--d', d + 'px');
+  g.tiles.forEach(t => {
+    const e = els.get(t.id);
+    if (e) { e.style.left = ox + t.x * w / 2 + 1.5 + 'px'; e.style.top = oy + t.y * h / 2 - t.z * d + 'px'; e.style.zIndex = t.z * 1000 + t.y * 20 + t.x; }
+  });
+  drawTray();
+}
+function refresh() {
+  const l = live(), ks = kinds();
+  l.forEach(t => {
+    const e = els.get(t.id), st = stateOf(t, l);
+    e.classList.toggle('no', st !== 'libre' || !canTake(t, ks)); e.classList.remove('hint');
+    e.setAttribute('aria-label', `${cap(MOTIFS[t.k][0])}, ${st}`);
+  });
+  const n = pairsLeft();
+  $('left').innerHTML = `${n === 1 ? '1 pareja' : n + ' parejas'} · <b>${num(S.game.pts || 0)}</b>`;
+  drawAids();
+  $('mix').classList.remove('aviso');
+}
+// En modo difícil cada tablero trae ayudas contadas; en fácil, aids es null y no hay límite
+const has = k => !S.game.aids || S.game.aids[k] > 0;
+const spend = k => { S.game.used = (S.game.used || 0) + 1; if (S.game.aids) S.game.aids[k]--; };
+function drawAids() {
+  const g = S.game;
+  for (const k of ['undo', 'hint', 'mix']) {
+    const b = $(k).querySelector('b'), out = !has(k);
+    $(k).disabled = k === 'undo' && !g.undo.length;
+    b.classList.toggle('love', out);
+    if (out) b.innerHTML = heart; else b.textContent = g.aids ? g.aids[k] : '';
+  }
+}
+const say = t => { $('say').textContent = t; };
+
+function tap(t) {
+  if (t.g || !S.game) return;
+  if (isStuck(live(), kinds())) return stuck(); // si se cerró el aviso con «atrás», vuelve a salir
+  const g = S.game, st = stateOf(t, live()), e = els.get(t.id), no = msg => { shake(e); Sound.play('no'); say(msg); };
+  if (st === 'tapada') {
+    const over = live().filter(b => b.z > t.z && near(b, t)).map(b => els.get(b.id)); // señala las que la tapan
+    over.forEach(o => { o.classList.add('tapa'); setTimeout(() => o.classList.remove('tapa'), 1100); });
+    return no(any(NOPE.tapada));
+  }
+  if (st === 'encajada') return no(any(NOPE.encajada));
+  if (!canTake(t, kinds())) { shake($('tray')); return no('No cabe: toca una igual a las de arriba.'); }
+  remember();
+  const from = e.getBoundingClientRect(), mate = hold().find(x => x.k === t.k);
+  let news = '';
+  e.remove(); els.delete(t.id);
+  if (mate) {
+    g.tray = g.tray.filter(id => id !== mate.id);
+    t.g = mate.g = 1; g.run++;
+    const run = g.run, by = Math.min(5, 1 + Math.floor(run / 3)), gain = 10 * by; // cada tres parejas seguidas valen más
+    g.pts = (g.pts || 0) + gain; g.jar = (g.jar || 0) + 1;
+    news = stick(t.k);
+    const big = news[1] ? '¡Colección!' : OLES[run] && any(OLES[run]), full = g.jar >= JAR;
+    if (full) g.jar = 0;
+    Sound.play('pick', 3);
+    clash(held.get(mate.id), t.k, from, (x, y) => { // en el momento del golpe
+      Sound.play('match', run - 1); buzz(big ? [20, 40, 30] : 18); jolt(big ? 7 : 3);
+      floater(x, y, '+' + gain, by > 1 ? 'x' + by : '');
+      if (big) { ole(big); Sound.play('ole', Math.floor(run / 6)); fireworks(3); } else if (news[0]) Sound.play('sticker');
+      if (full && S.game === g) setTimeout(() => surprise(g), big ? 950 : 380);
+    });
+    held.delete(mate.id);
+  } else {
+    g.tray.push(t.id); t.g = 2;
+    Sound.play('pick', g.tray.length - 1); buzz(7);
+  }
+  drawTray();
+  if (!mate) fly(held.get(t.id), from);
+  if (!live().length) return win();
+  refresh(); save();
+  const n = g.tray.length, pl = pairsLeft();
+  say(mate ? news[0] || (pl <= 3 ? pl === 1 ? '¡La última, la última!' : `¡Que lo tienes, miarma! Quedan ${pl}.` : '') : n === CAP ? 'Está hasta arriba: toca una igual.' : n === CAP - 1 ? 'Cuidaíto, que queda un hueco na más.' : `Busca la pareja: ${MOTIFS[t.k][0]}.`);
+  guide();
+  if (isStuck(live(), kinds())) setTimeout(() => { if (S.game === g && isStuck(live(), kinds())) stuck(); }, 650);
+}
+const shake = e => { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); };
+const snap = () => [S.game.tiles.map(t => [t.x, t.y, t.z, t.k, t.g, t.s]), S.game.tray.slice(), S.game.pts || 0];
+function remember() { S.game.undo.push(snap()); if (S.game.undo.length > 30) S.game.undo.shift(); }
+
+/* ---------- Alegrías: puntos, golpes y regalos ---------- */
+const JAR = 6; // parejas que llenan el bote de la bandeja
+const num = n => n.toLocaleString('es-ES');
+const flowers = n => `<span class="flores" role="img" aria-label="${n} de 3 claveles">${[1, 2, 3].map(i => `<svg viewBox="0 0 60 60" class="${i <= n ? '' : 'no'}"><use href="#m7"/></svg>`).join('')}</span>`;
+const buzz = p => { if (S.opt.sfx && navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(p); } catch {} };
+const jolt = d => { if (!calm) $('wrap').animate([{ transform: 'none' }, { transform: `translate(${-d / 2}px,${d}px)` }, { transform: `translate(${d / 2}px,${-d / 2}px)` }, { transform: 'none' }], { duration: 170 }); };
+function floater(x, y, text, extra) {
+  const p = document.createElement('p'), top = $('game').getBoundingClientRect();
+  p.className = 'suma'; p.setAttribute('aria-hidden', 'true'); p.innerHTML = text + (extra ? `<small>${extra}</small>` : '');
+  p.style.left = x - top.left + 'px'; p.style.top = y - top.top + 'px';
+  $('game').append(p); setTimeout(() => p.remove(), 950);
+}
+function fireworks(n) {
+  for (let i = 0; i < n; i++) setTimeout(() => shards(innerWidth * (.15 + Math.random() * .7), innerHeight * (.25 + Math.random() * .3), 24, ['#ffcb3d', '#fff', '#ef6fa3', '#35c6ee', '#5fdc6a']), i * 150);
+}
+// Bote lleno: regalito al azar. En modo fácil las ayudas no se acaban, así que siempre son puntos
+function surprise(g) {
+  if (S.game !== g || $('game').hidden || !live().length) return;
+  const r = Math.random(), a = g.aids;
+  let what;
+  if (a && r < .2) { a.hint++; what = 'una pista'; }
+  else if (a && r < .32) { a.undo++; what = 'un deshacer'; }
+  else if (a && r < .4) { a.mix++; what = 'un barajar'; }
+  else { const p = any([50, 50, 50, 100, 100, 250]); g.pts += p; what = p + ' puntos de arte'; }
+  ole('¡Regalito!'); say(`Te llevas ${what}. ¡Ole!`); Sound.play('gift'); buzz([15, 30, 15, 30, 40]);
+  const b = $('bote').getBoundingClientRect();
+  shards(b.left + b.width / 2, b.top, 34, ['#ffcb3d', '#ffe79a', '#fff', '#d42a41']);
+  refresh(); drawTray(); save();
+}
+
+/* ---------- Bandeja ---------- */
+function plate(k) {
+  const e = document.createElement('span');
+  e.className = 't'; e.innerHTML = `<i>${motif(k)}</i>`; $('tray').append(e);
+  return e;
+}
+function drawTray() {
+  const list = hold(), holes = $('tray').querySelectorAll('.hueco');
+  list.forEach((t, i) => {
+    if (!held.has(t.id)) held.set(t.id, plate(t.k));
+    const s = held.get(t.id).style;
+    s.left = holes[i].offsetLeft + 'px'; s.top = holes[i].offsetTop + 'px';
+  });
+  $('bote').style.setProperty('--n', (S.game.jar || 0) / JAR);
+  $('tray').classList.toggle('llena', list.length >= CAP);
+  $('tray').setAttribute('aria-label', `Bandeja, ${list.length} de ${CAP}: ${list.map(t => MOTIFS[t.k][0]).join(', ') || 'vacía'}`);
+}
+function fly(e, from) {
+  const r = e.getBoundingClientRect();
+  if (!calm) e.animate([{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px) scale(${from.width / r.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.7,.3,1)' });
+}
+function stuck() {
+  const mix = has('mix'), undo = has('undo') && S.game.undo.length > 0;
+  say('Bandeja llena y sin pareja. Ofú.');
+  $('mix').classList.toggle('aviso', mix);
+  $('stuck').querySelector('[data-act=mix]').hidden = !mix;
+  $('stuck').querySelector('[data-act=undo]').hidden = !undo;
+  $('stucktext').textContent = 'No hay ninguna ficha libre igual a las cuatro de arriba. ' + (mix ? 'No pasa na: baraja o revive.' : 'No pasa na: revive y sigue donde estabas.');
+  if (!document.querySelector('dialog[open]') && !$('game').hidden) $('stuck').showModal();
+}
+function win() {
+  const g = S.game;
+  let prize = 0;
+  winning = true;
+  const stars = !g.used ? 3 : g.used <= 3 ? 2 : 1, total = (g.pts || 0) + stars * 50, record = g.mode === 'level' && stars > (S.best[g.level] || 0);
+  S.pts += total; if (record) S.best[g.level] = stars;
+  S.game = null; S.wins++; freshPot = true;
+  if (g.mode === 'level') {
+    if (!S.done.includes(g.level)) { S.done.push(g.level); if (S.done.length % PRIZE === 0) prize = prizes(); }
+    S.level = Math.max(S.level, g.level + 1);
+    // al pasar del último, vuelve al primero que quede pendiente
+    if (S.level > LEVELS) { S.level = 1; while (S.done.includes(S.level)) S.level++; }
+  }
+  after = g.mode === 'level' && g.level < LEVELS ? g.level + 1 : g.mode === 'hoy' && S.park.level ? S.park.level.level : S.level;
+  if (g.mode === 'hoy') S.today = dayKey();
+  save();
+  $('left').textContent = '¡Terminado!'; $('undo').disabled = true;
+  const shown = (S.wins - 1) % SLOTS + 1;
+  $('wintitle').textContent = g.mode === 'level' ? (S.level > LEVELS ? '¡Te has pasao los 500 niveles!' : `¡Nivel ${g.level} superao!`) : '¡Tablero limpio!';
+  $('win').querySelector('[data-act=next]').hidden = after > LEVELS;
+  $('prize').innerHTML = pot(S.wins - 1);
+  $('wintext').textContent = `Has ganao ${PLANTS[(S.wins - 1) % PLANTS.length][0]}. ` + (shown === SLOTS ? '¡Has llenao el patio! Empiezas uno nuevo.' : `Llevas ${shown} de ${SLOTS} macetas.`);
+  const left = PRIZE - S.done.length % PRIZE;
+  $('wingap').textContent = g.mode !== 'level' || prizes() >= PRIZES.length ? '' : left === 1 ? '¡Al próximo nivel te cae algo del todo a 1\u00a0€!' : `Te faltan ${left} niveles pa la próxima tontería del todo a 1\u00a0€.`;
+  $('winbar').hidden = !$('wingap').textContent; $('winbar').style.setProperty('--n', (S.done.length % PRIZE) / PRIZE);
+  $('winnote').firstChild.textContent = stars === 3 ? '¡Sin una sola ayuda! ' + any(CHEERS) : any(CHEERS);
+  score = [stars, total];
+  setTimeout(() => {
+    winning = false;
+    if ($('game').hidden || S.game) return;
+    Sound.play('win');
+    if (prize) showPrize(prize - 1, true); else openWin();
+    for (let i = 0; i < 8; i++) setTimeout(() => shards(innerWidth * (.15 + i % 5 * .175), innerHeight * (.2 + (i > 4) * .15), 26, ['#ef6fa3', '#d42a41', '#ffcb3d', '#fff']), i * 130);
+  }, 700);
+}
+
+// Claveles de uno en uno y los puntos subiendo
+let score = [1, 0], winning = false;
+function openWin() {
+  const [stars, total] = score, box = $('claveles'), tag = $('winpts').firstChild;
+  box.innerHTML = flowers(0); tag.textContent = calm ? num(total) : '0';
+  if (!$('win').open) $('win').showModal();
+  const open = () => $('win').open && !S.game;
+  [...box.querySelectorAll('svg')].slice(0, stars).forEach((e, i) => setTimeout(() => { if (!open()) return; e.classList.remove('no'); e.classList.add('sale'); Sound.play('star', i); buzz(15); }, 350 + i * 330));
+  if (calm) return;
+  for (let i = 1; i <= 16; i++) setTimeout(() => { if (!open()) return; tag.textContent = num(Math.round(total * i / 16)); Sound.play('tick', i); }, 400 + stars * 330 + i * 45);
+}
+
+/* ---------- Colecciones ---------- */
+const any = list => list[Math.floor(Math.random() * list.length)];
+const prizes = () => Math.min(PRIZES.length, Math.floor(S.done.length / PRIZE));
+const toy = p => `<svg viewBox="0 0 80 80" aria-hidden="true">${p[2]}</svg>`;
+const got = k => (S.album[k] || 0) >= CROMO;
+// Apunta una pareja en el álbum. Devuelve [aviso, ¿colección completa?]
+function stick(k) {
+  S.album[k] = (S.album[k] || 0) + 1;
+  if (S.album[k] !== CROMO) return ['', false];
+  const set = SETS.find(s => s[1].includes(k)), full = set[1].every(got);
+  return full ? [`«${set[0]}» completa. ${set[2]}`, true] : [`Cromo nuevo: ${MOTIFS[k][0]}.`, false];
+}
+let fresh = false; // true: premio recién ganado, al cerrarlo sigue la pantalla de victoria
+function showPrize(i, won) {
+  const p = PRIZES[i];
+  fresh = won;
+  $('premiotit').textContent = won ? `¡Has desbloqueao ${p[0]}!` : cap(p[0].replace(/^(un|una|unos|unas|el) /, ''));
+  $('premiodib').innerHTML = toy(p); $('premiotxt').textContent = p[1];
+  $('premionum').textContent = `${p[3] ? 'Premio gordo' : 'Tontería'} número ${i + 1} de ${PRIZES.length}. Valorao en 1\u00a0€.`;
+  $('premio').className = p[3] ? 'gordo' : ''; $('bolsa').textContent = won ? '¡Pa la saca!' : 'A la saca otra vez';
+  $('premio').showModal(); if (!won) Sound.play('pick');
+}
+function drawThings() {
+  const n = prizes(), left = PRIZE - S.done.length % PRIZE;
+  $('bazar').innerHTML = PRIZES.map((p, i) => i < n ? `<button data-act="toy" data-i="${i}" class="${p[3] ? 'gordo' : ''}">${toy(p)}<span>${cap(p[0].replace(/^(un|una|unos|unas|el) /, ''))}</span></button>` : `<div class="${p[3] ? 'gordo' : ''}"><b aria-hidden="true">?</b><span>Con ${(i + 1) * PRIZE} niveles</span></div>`).join('');
+  $('bazarn').textContent = `${n} de ${PRIZES.length}`;
+  $('bazartxt').textContent = n < PRIZES.length ? `Ca ${PRIZE} niveles que te pasas, una tontería. Te ${left === 1 ? 'falta 1' : 'faltan ' + left}.` : 'Lo tienes to. El bazar es tuyo.';
+  $('albumes').innerHTML = SETS.map(([name, list, , note]) => {
+    const c = list.filter(got).length;
+    return `<details><summary>${name}<b>${c === list.length ? '¡Completa!' : c + ' de ' + list.length}</b></summary>${note ? `<p>${note}</p>` : ''}<div class="cromos">${list.map(k => `<div class="${got(k) ? 'si' : ''}" role="img" aria-label="${cap(MOTIFS[k][0])}, ${got(k) ? 'conseguida' : (S.album[k] || 0) + ' de ' + CROMO}"><i>${motif(k)}</i><small>${got(k) ? '✓' : (S.album[k] || 0) + '/' + CROMO}</small></div>`).join('')}</div></details>`;
+  }).join('');
+}
+
+/* ---------- Favores a Ylay ---------- */
+const ASK = { revive: 'Pa revivir…', hint: '¿Otra pista, miarma?', mix: '¿Otra vez a barajar?', undo: '¿Más deshacer?' };
+const GIFT = {
+  revive: () => { S.game.used = (S.game.used || 0) + 2; deck(); if (S.game.aids) { S.game.aids.hint++; S.game.aids.mix++; } ole('¡Revives, ole!'); say('La bandeja está vacía. ¡Venga, al lío!'); },
+  hint: () => { S.game.aids.hint += 2; say('Ea, 2 pistas más pa ti.'); },
+  mix: () => { S.game.aids.mix++; say('Ea, puedes barajar otra vez.'); },
+  undo: () => { S.game.aids.undo += 3; say('Ea, puedes deshacer 3 veces más.'); },
+};
+let want = '', favor = 0;
+function ask(kind) {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  want = kind; $('retotitle').textContent = ASK[kind];
+  pickFavor(S.game.asked ? -1 : 0); // el primero de cada tablero siempre es el beso
+  S.game.asked = 1;
+  $('reto').showModal();
+}
+function pickFavor(i) {
+  if (i < 0) do i = Math.floor(Math.random() * FAVORS.length); while (i === favor);
+  favor = i;
+  $('retotext').textContent = FAVORS[i][0]; $('hecho').textContent = FAVORS[i][1]; $('retonota').textContent = '';
+}
+function grant(text, wait) {
+  const g = S.game, kind = want;
+  $('retonota').textContent = text[0]; $('reto').classList.add('mira');
+  setTimeout(() => { $('retonota').textContent = text[1]; Sound.play('hint'); }, wait);
+  setTimeout(() => {
+    $('reto').classList.remove('mira'); $('reto').close();
+    if (S.game !== g || $('game').hidden) return;
+    gift(kind);
+  }, wait + 1300);
+}
+function gift(kind) {
+  GIFT[kind](); drawAids(); save();
+  for (const x of [.3, .5, .7]) shards(innerWidth * x, innerHeight * .4, 16, ['#ff6b81', '#d42a41', '#ffd3dc', '#ffcb3d']);
+}
+
+/* ---------- Minijuegos para revivir ---------- */
+// Uno sí y uno no toca laberinto; entre medias, los demás por turnos
+const minis = MINIS.filter(m => !(calm && m.moves));
+const nextMini = () => S.revs % 2 ? 1 + (S.revs - 1) / 2 % (minis.length - 1) : 0;
+let which = 0, turn = 0, ctx = null;
+const endMini = () => { turn++; ctx = null; $('mini').classList.remove('mira'); if ($('mini').open) $('mini').close(); };
+function playMini(i) {
+  const g = S.game, my = ++turn, m = minis[which = i];
+  let fails = 0;
+  const kiss = () => { $('minibeso').hidden = false; };
+  document.querySelectorAll('dialog[open]').forEach(d => { if (d !== $('mini')) d.close(); });
+  $('minitit').textContent = m.title; $('minitxt').textContent = m.text; $('minisay').textContent = '';
+  $('minipad').hidden = !m.pad; $('minibeso').hidden = true; $('minibox').removeAttribute('style');
+  const c = ctx = {
+    level: g.level, calm, steer: null,
+    alive: () => my === turn && S.game === g && $('mini').open,
+    wait: ms => new Promise(r => setTimeout(r, ms)),
+    tell: t => { if (my === turn) $('minisay').textContent = t; },
+    note: n => { if (my === turn) Sound.play('note', n); },
+    // Atascarse aquí no puede ser el final: a los dos fallos, o al rato, vale un beso
+    lost: t => { if (!c.alive()) return; Sound.play('no'); c.tell(t); if (++fails >= 2) kiss(); },
+    won: () => {
+      if (!c.alive() || $('mini').classList.contains('mira')) return;
+      $('mini').classList.add('mira'); c.tell(any(REVIVED)); Sound.play('hint');
+      setTimeout(() => { if (!c.alive()) return; endMini(); S.revs++; gift('revive'); }, 1500);
+    },
+  };
+  if (!$('mini').open) $('mini').showModal();
+  $('mini').scrollTop = 0;
+  m.start($('minibox'), c);
+  setTimeout(() => { if (c.alive()) kiss(); }, 60000);
+}
+// Devuelve la bandeja a la mesa y baraja
+function deck() {
+  const g = S.game;
+  remember();
+  hold().forEach(t => { t.g = 0; }); g.tray = [];
+  reshuffle(live(), Math.random, g.W);
+  g.run = 0; show('game', true); Sound.play('mix');
+}
+
+/* ---------- Ayudas ---------- */
+let purr = 0;
+function drawDebts() {
+  $('debe').innerHTML = S.debts.map((f, i) => `<p>${FAVORS[f][2]}<button class="btn" data-act="pay" data-i="${i}">Pagao</button></p>`).join('') || '<p>To pagao. Aunque un beso de más nunca sobra.</p>';
+}
+const acts = {
+  home: () => show('home'),
+  play: () => S.game ? enter() : playLevel(S.level),
+  next: () => playLevel(after),
+  today: playToday,
+  help: () => $('help').showModal(),
+  close: e => e.closest('dialog').close(),
+  settings: () => { for (const k in S.opt) $('o-' + k).checked = S.opt[k]; $('again').hidden = $('game').hidden || !S.game; $('settings').showModal(); },
+  boards: () => { drawLevels(Math.floor((Math.min(S.level, LEVELS) - 1) / PAGE)); $('boards').showModal(); $('boards').scrollTop = 0; },
+  level: e => playLevel(+e.dataset.n),
+  page: e => drawLevels(page + +e.dataset.d),
+  jump: e => drawLevels(+e.dataset.p),
+  again: () => { const g = S.game; begin(g.mode, g.b, g.mir, g.seed, g.level); },
+  undo: () => {
+    const g = S.game;
+    if (!g || !g.undo.length) return;
+    if (!has('undo')) return ask('undo');
+    spend('undo');
+    const prev = g.undo.pop();
+    g.tiles.forEach((t, i) => { [t.x, t.y, t.z, t.k, t.g, t.s] = prev[0][i]; });
+    g.tray = prev[1]; g.pts = prev[2] ?? g.pts;
+    g.run = 0; show('game'); Sound.play('pick'); save();
+  },
+  hint: () => {
+    if (!S.game) return;
+    if (document.querySelector('.t.hint')) return;
+    if (isStuck(live(), kinds())) return stuck();
+    if (!has('hint')) return ask('hint');
+    const ks = kinds(), p = bestMove(live(), ks, Math.random);
+    if (!p) return stuck();
+    spend('hint'); S.game.run = 0; refresh(); save();
+    p.forEach(t => els.get(t.id).classList.add('hint'));
+    Sound.play('hint'); say((p[1] ? 'Prueba con estas dos: ' : ks.includes(p[0].k) ? 'Hace pareja con la de arriba: ' : 'Sube esta a la bandeja: ') + MOTIFS[p[0].k][0] + '.');
+  },
+  mix: () => {
+    if (!S.game) return;
+    if (!has('mix')) return ask('mix');
+    spend('mix'); deck(); say('Ea, to barajao.'); save();
+  },
+  revive: () => { if (S.game) playMini(nextMini()); },
+  othermini: () => playMini((which + 1) % minis.length),
+  steer: e => ctx?.steer?.(+e.dataset.d),
+  kissmini: () => { endMini(); ask('revive'); },
+  leavemini: () => { endMini(); if (S.game && isStuck(live(), kinds())) stuck(); },
+  did: () => grant(['Preguntándole a Ylay…', any(VERDICTS)], 1500),
+  owe: () => { S.debts.push(favor); grant(['Apuntao en la libreta…', 'Que Ylay no se olvida, ¿eh?'], 900); },
+  swap: () => pickFavor(-1),
+  nope: () => { $('reto').close(); if (S.game && isStuck(live(), kinds())) stuck(); },
+  things: () => { drawThings(); $('colec').showModal(); $('colec').scrollTop = 0; },
+  toy: e => showPrize(+e.dataset.i, false),
+  bag: () => { $('premio').close(); if (fresh) { fresh = false; if (!$('game').hidden) openWin(); } },
+  debts: () => { drawDebts(); $('deudas').showModal(); },
+  pay: e => { S.debts.splice(+e.dataset.i, 1); save(); Sound.play('hint'); drawHome(); drawDebts(); },
+  cat: () => { const m = $('miau'), old = m.textContent; do m.textContent = any(MEOWS); while (m.textContent === old); m.hidden = false; Sound.play('pick'); clearTimeout(purr); purr = setTimeout(() => { m.hidden = true; }, 3800); },
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b && !b.disabled) { if (!['undo', 'hint', 'mix', 'steer', 'cat', 'pay'].includes(b.dataset.act)) Sound.play('tap'); acts[b.dataset.act](b); }
+});
+$('win').addEventListener('cancel', e => { e.preventDefault(); show('home'); });
+$('premio').addEventListener('cancel', e => { e.preventDefault(); acts.bag(); });
+$('mini').addEventListener('cancel', e => { e.preventDefault(); if (!$('mini').classList.contains('mira')) acts.leavemini(); });
+$('mini').addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.key); if (d >= 0 && ctx?.steer && !$('mini').classList.contains('mira')) { e.preventDefault(); ctx.steer(d); } });
+$('reto').addEventListener('cancel', e => { e.preventDefault(); if (!$('reto').classList.contains('mira')) acts.nope(); });
+// iPhone solo deja sonar al levantar el dedo; se reintenta en cada toque por si una llamada lo cortó
+for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => { if (S.opt.sfx || S.opt.music) Sound.unlock(); }, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => Sound.sleep(document.hidden));
+for (const k of ['sfx', 'music', 'dim', 'hard', 'patio']) $('o-' + k).onchange = e => { S.opt[k] = e.target.checked; applyOpt(); save(); };
+function applyOpt() { Sound.on = S.opt.sfx; Sound.setMusic(S.opt.music); $('board').className = S.opt.dim ? 'dim' : ''; }
+
+/* ---------- Efectos ---------- */
+const cv = $('fx'), cx = cv.getContext('2d');
+let bits = [], raf = 0, last = 0;
+function clash(a, k, from, hit) {
+  const b = plate(k), w = a.offsetWidth;
+  b.style.left = a.offsetLeft + w * .45 + 'px'; b.style.top = a.style.top;
+  a.style.zIndex = b.style.zIndex = 3;
+  fly(b, from);
+  if (!calm) a.animate([{ transform: 'none' }, { transform: `translateX(${-w * .2}px)` }], { duration: 240, fill: 'forwards' });
+  setTimeout(() => {
+    const r = a.getBoundingClientRect(), seen = a.isConnected;
+    a.remove(); b.remove();
+    if (seen && !calm) bits.push({ x: r.left + r.width * .75, y: r.top + r.height / 2, vx: 0, vy: 0, a: 0, w: 0, s: 0, t: 0, life: .38, c: '#fff3c4', o: 9 });
+    if (seen) hit(r.left + r.width * .75, r.top + r.height / 2);
+    if (seen) shards(r.left + r.width * .75, r.top + r.height / 2, 30, ['#fff', '#fff', '#c4663c', '#7fb2ea', ...(MOTIFS[k][1].match(/#[0-9a-f]{6}/g) || []).slice(0, 4)]);
+  }, calm ? 60 : 250);
+}
+function shards(x, y, n, colors) {
+  if (calm) return;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, v = 90 + Math.random() * 330;
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 130, s: 5 + Math.random() * 10, a, w: (Math.random() - .5) * 14, t: 0, life: .55 + Math.random() * .5, c: colors[i % colors.length], o: i % 3 });
+  }
+  if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+}
+function frame(now) {
+  const dt = Math.min(.04, (now - last) / 1000), q = Math.min(2, devicePixelRatio || 1); last = now;
+  if (cv.width !== Math.round(innerWidth * q) || cv.height !== Math.round(innerHeight * q)) { cv.width = Math.round(innerWidth * q); cv.height = Math.round(innerHeight * q); }
+  cx.setTransform(q, 0, 0, q, 0, 0); cx.clearRect(0, 0, innerWidth, innerHeight);
+  bits = bits.filter(p => (p.t += dt) < p.life);
+  for (const p of bits) {
+    if (p.o === 9) { const q = p.t / p.life; cx.globalAlpha = 1 - q; cx.strokeStyle = p.c; cx.lineWidth = 12 * (1 - q); cx.beginPath(); cx.arc(p.x, p.y, 14 + 80 * Math.sqrt(q), 0, 7); cx.stroke(); cx.globalAlpha = 1; continue; }
+    p.vy += 760 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.globalAlpha = Math.min(1, (p.life - p.t) * 4); cx.fillStyle = p.c; cx.beginPath();
+    if (p.o) { cx.moveTo(-p.s / 2, p.s / 2); cx.lineTo(p.s / 2, p.s / 3); cx.lineTo(0, -p.s / 2); } else cx.ellipse(0, 0, p.s / 2, p.s / 3.4, 0, 0, 7);
+    cx.fill(); cx.restore();
+  }
+  raf = bits.length ? requestAnimationFrame(frame) : 0;
+  if (!raf) cx.clearRect(0, 0, innerWidth, innerHeight);
+}
+function ole(text) {
+  const p = document.createElement('p');
+  p.className = 'ole'; p.textContent = text; $('wrap').append(p); setTimeout(() => p.remove(), 1300);
+}
+
+/* ---------- Red de seguridad ---------- */
+// El botón «atrás» del móvil puede cerrar cualquier cuadro sin avisar: nunca se queda una mesa vacía
+function rescue() {
+  if ($('game').hidden || S.game || winning || document.querySelector('dialog[open]')) return;
+  if (fresh) { fresh = false; openWin(); } else show('home');
+}
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
+// Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
+let falls = 0;
+function recover() {
+  if (++falls > 5) return;
+  setTimeout(() => {
+    try { endMini(); winning = false; adopt(load()); if ($('game').hidden || !S.game) show('home'); else enter(); }
+    catch { S.game = null; S.park = {}; show('home'); }
+  }, 50);
+}
+addEventListener('error', e => { if (e.error) recover(); });
+addEventListener('unhandledrejection', recover);
+
+/* ---------- Arranque ---------- */
+$('scene').innerHTML = SCENE; $('kiss').innerHTML = KISS; $('cor').innerHTML = heart;
+$('pared').insertAdjacentHTML('afterbegin', `${VINE}<div class="farol">${lantern}</div><div class="farol f2">${lantern}</div>${WINDOW}${DOOR}`);
+const [K1, K2, K3] = GROUPS;
+const demo = (id, list) => { $(id).innerHTML = list.map(([k, x, y, c]) => `<span class="t ${c}" style="left:${x}px;top:${y}px"><i>${motif(k)}</i></span>`).join(''); };
+demo('d1', [[K2[1], 14, 20, ''], [K2[1], 74, 20, '']]);
+demo('d3', [[K1[11], 6, 32, ''], [K3[0], 37, 32, ''], [K2[4], 68, 32, '']]);
+$('d3').insertAdjacentHTML('beforeend', '<span class="hueco" style="position:absolute;left:99px;top:32px"></span>');
+$('d2').classList.add('dim');
+demo('d2', [[K2[0], 1, 26, ''], [K1[4], 45, 26, 'no'], [K2[3], 89, 26, '']]);
+const ro = new ResizeObserver(layout); ro.observe($('wrap'));
+
+function start(d) {
+  if (/[?&]n=/.test(location.search)) history.replaceState(null, '', location.pathname);
+  adopt(load()); adopt(d);
+  applyOpt(); show('home');
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+
+</script>
 </body>
 </html>
