@@ -53,7 +53,7 @@ svg{display:block}
  border:5px solid var(--az);outline:3px solid var(--sol);outline-offset:-12px;border-radius:8px;box-shadow:inset 0 0 22px #1d57b826,0 3px 0 #123a82,8px 11px 0 #1c2f5a2b}
 .cuenta{font-weight:700;font-size:18px;text-align:center}
 #pots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;width:min(100%,460px)}
-#pots div{aspect-ratio:4/5;position:relative}
+#pots span{aspect-ratio:4/5;position:relative}
 #pots svg{width:100%;height:100%;overflow:visible}
 #pots .new{animation:cuelga .9s cubic-bezier(.3,1.600,.5,1) both}
 @keyframes cuelga{from{transform:translateY(-60px) scale(.3) rotate(-14deg);opacity:0}}
@@ -196,6 +196,14 @@ details p{font-size:16px;margin-bottom:10px}
 #wingap:empty{display:none}
 .saluda{transform-origin:60px 48px;animation:cola 1s ease-in-out infinite alternate}
 
+/* Plantas */
+.planta{display:block;width:100%;aspect-ratio:4/5;background:url("plantas.webp?v=b24addd2") 0 0/600% 300% no-repeat}
+#pots span{display:block}
+#plantas{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+#plantas div{display:grid;justify-items:center;align-content:start;gap:3px;padding:10px 8px;border-radius:16px;text-align:center;background:#e3e9f3;color:#41527a;font-size:15px;line-height:1.2}
+#plantas .si{background:linear-gradient(#fffdf6,#f3ead2);box-shadow:inset 0 0 0 2px #e3d3a4;color:var(--tinta)}
+#plantas b{font-size:17px}#plantas .planta{width:min(100%,150px)}
+#plantas div:not(.si) .planta{filter:brightness(0);opacity:.16}
 /* Tarjetas de premio */
 #tarjeta>div{text-align:center;justify-items:center;overflow:hidden}
 .vale{width:min(100%,290px);display:grid;justify-items:center;gap:7px;padding:16px 16px 14px;border-radius:20px;color:#7c1230;background:radial-gradient(circle at 50% 38%,#fff 0 28%,#0000 60%),linear-gradient(160deg,#ffe3ea,#ffb9cb);border:3px dashed #d42a41;box-shadow:0 0 0 6px #ffe3ea,0 10px 24px #7c123055;position:relative}
@@ -257,7 +265,7 @@ dialog .btn{width:100%}
 #retonota{min-height:26px;font-weight:700;color:#a3182b}
 #reto.mira .btn{visibility:hidden}
 #debe{display:grid;gap:10px}#debe p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;font-weight:700;border-bottom:1px solid #cfd8e8;padding-bottom:10px}#debe .btn{width:auto}
-#prize svg{animation:cuelga .8s cubic-bezier(.3,1.600,.5,1) both}
+#prize .planta{animation:cuelga .8s cubic-bezier(.3,1.600,.5,1) both}
 .sw{display:flex;align-items:center;gap:14px;min-height:56px;font-weight:700;cursor:pointer;border-bottom:1px solid #cfd8e8}
 .sw span{flex:1}.sw small{display:block;font-weight:400;font-size:16px}
 .sw input{appearance:none;flex:none;width:66px;height:38px;border-radius:19px;background:#8896b3;margin:0;position:relative;cursor:pointer}
@@ -278,6 +286,11 @@ dialog .btn{width:100%}
 #hops button{min-height:48px;border-radius:12px;background:#dbe4f3;font-weight:700}
 #hops [aria-pressed=true]{background:var(--az);color:#fff}
 #lista .ahora{background:var(--noche);box-shadow:0 0 0 5px var(--sol)}
+@media(orientation:portrait) and (max-height:880px) and (max-width:560px){
+ .menu{row-gap:9px}.menu .btn{min-height:52px;font-size:18px;padding:5px 6px}.menu .btn small{margin-top:1px}.menu .go{min-height:62px;font-size:24px}.menu #how,.menu #set{min-height:46px}.zocalo{gap:9px;padding-bottom:12px}
+ .rotulo{font-size:clamp(30px,8.500vw,40px);padding:12px 20px 14px}#pots{gap:0 8px;width:min(100%,370px)}.pared{gap:2px;padding-top:4px;justify-content:space-around}
+ #gato{position:absolute;right:6%;bottom:0;margin:0 0 -3px;width:74px}#miau{right:calc(6% + 78px)}.cuenta{padding-bottom:10px;margin-right:84px}
+ dialog>div{padding:18px 16px;gap:12px}#win>div{gap:9px}.listo{position:sticky;bottom:12px;z-index:1}}
 @media(orientation:portrait) and (max-height:720px){
  .barra{padding:6px 10px}.barra p{line-height:1.12}.chico{min-height:42px;padding-block:3px}#tray{--s:clamp(40px,7vh,50px);margin-top:5px;padding:6px 10px 7px}#say{padding-top:7px;min-height:28px;font-size:16px;line-height:1.15}
  #bote{height:6px}#tray{row-gap:5px}#win>div{gap:8px}#prize::before{inset:-20px}#wrap{margin:2px 2px 4px}.ayudas{gap:8px;padding:8px 8px max(10px,env(safe-area-inset-bottom))}.ayudas button{min-height:48px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:16px;padding:0}.ayudas svg{width:18px;height:18px}.ayudas b{min-width:25px;height:25px;line-height:25px;font-size:16px;top:-11px;right:-4px;padding:0 5px}
@@ -301,8 +314,8 @@ dialog .btn{width:100%}
   <div class="tejas"></div>
   <div class="pared" id="pared">
     <h1 class="rotulo">Mahjong<br>del Patio</h1>
-    <div id="pots" aria-hidden="true"></div>
-    <p class="cuenta" id="count"></p>
+    <button id="pots" data-act="patio" aria-label="Ver las plantas de mi patio"></button>
+    <button class="cuenta" id="count" data-act="patio"></button>
     <p id="miau" role="status" hidden></p>
     <button id="gato" data-act="cat" aria-label="Acariciar al gato"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="cola" d="M96 82q22-4 20-26-2-14-11-12-6 2-3 9 5 12-14 13z" fill="#e58a35"/><path d="M34 84q-6-40 22-46 40-2 46 46z" fill="#f09a45"/><path d="M60 40q6 8 2 18M74 41q7 9 3 20M88 50q4 8 1 16" stroke="#c96a1c" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M8 8l13 9h18L52 8v24q0 17-22 17T8 32z" fill="#f09a45"/><path d="M12 15l6 5-6 4zM48 15l-6 5 6 4z" fill="#f7c3a0"/><path d="M26 17v7M31 16v9M36 17v7" stroke="#c96a1c" stroke-width="3" stroke-linecap="round"/><path d="M15 32q4 4 8 0M37 32q4 4 8 0" stroke="#5a2c0c" stroke-width="2.600" stroke-linecap="round" fill="none"/><path d="M27 37h6l-3 3z" fill="#d4576b"/><path d="M22 41l-14 1M38 41l14 1" stroke="#fff" stroke-width="1.600"/><ellipse cx="42" cy="79" rx="13" ry="6" fill="#ffd9b0"/></svg></button>
   </div>
@@ -405,6 +418,13 @@ dialog .btn{width:100%}
   <p id="premiotxt"></p>
   <p id="premionum"></p>
   <button class="btn go" id="bolsa" data-act="bag"></button>
+</div></dialog>
+
+<dialog id="patio"><div>
+  <h2>Mi patio</h2>
+  <p id="patiotxt"></p>
+  <div id="plantas"></div>
+  <button class="btn go listo" data-act="close">Cerrar</button>
 </div></dialog>
 
 <dialog id="tarjetas"><div>
@@ -859,21 +879,16 @@ const MOTIFS = [
 ];
 // Cada ficha es una imagen ya hecha (fotos.js)
 const motif = i => `<img alt="" draggable="false" data-k="${i}" src="${PICS[i]}">`;
-const blob = (pts, c) => pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${c}"/>`).join('') + pts.map(p => `<path d="M${p[0] - p[2] * .6} ${p[1] - p[2] * .1}q${p[2] * .1}-${p[2] * .55} ${p[2] * .7}-${p[2] * .6}" stroke="#fff" stroke-opacity=".32" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M${p[0] + p[2] * .1} ${p[1] + p[2] * .7}q${p[2] * .6}-${p[2] * .1} ${p[2] * .65}-${p[2] * .75}" stroke="#06351c" stroke-opacity=".3" stroke-width="3.500" stroke-linecap="round" fill="none"/>`).join('');
-const petals = (pts, c, r = 3.200) => pts.map(p => ring(5, a => `<circle cx="${p[0]}" cy="${p[1] - r}" r="${r}" fill="${c}" transform="rotate(${a} ${p[0]} ${p[1]})"/>`) + `<circle cx="${p[0]}" cy="${p[1]}" r="${r * .6}" fill="#ffe28a"/>`).join('');
-const BUSH = [[24, 42, 15], [40, 32, 17], [57, 42, 15], [40, 48, 16]], F6 = [[22, 34], [38, 22], [56, 33], [31, 45], [48, 44], [62, 48]];
+// Las 18 plantas del patio, en el orden de plantas.webp (6 x 3): [nombre, consejo]
 const PLANTS = [
-  ['un geranio rojo', blob(BUSH, C.ve) + petals(F6, C.ro)],
-  ['una gitanilla rosa', blob(BUSH, '#3da25a') + petals(F6, C.rs)],
-  ['un jazmín', blob(BUSH, C.vo) + petals(F6, '#fff', 3.600)],
-  ['un limonero', `<path d="M40 60V36" stroke="${C.ma}" stroke-width="5"/>` + blob([[26, 32, 14], [40, 20, 16], [55, 32, 14], [40, 36, 14]], C.ve) + [[26, 32], [41, 18], [54, 34], [40, 40]].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="4.500" ry="5.800" fill="${C.am}"/>`).join('')],
-  ['un girasol', `<path d="M40 60V28M40 52q-12-2-14-12M40 54q12-2 14-12" stroke="${C.vo}" stroke-width="4" fill="none"/>` + ring(12, a => `<ellipse cx="40" cy="10" rx="4.500" ry="8" fill="${C.am}" transform="rotate(${a} 40 25)"/>`) + `<circle cx="40" cy="25" r="10" fill="#5e3216"/>`],
-  ['una lavanda', [18, 27, 36, 45, 54, 63].map((x, i) => `<path d="M40 60Q${(x + 40) / 2} 44 ${x} ${20 + (i % 2) * 6}" stroke="${C.ve}" stroke-width="2.500" fill="none"/><ellipse cx="${x}" cy="${20 + (i % 2) * 6}" rx="4.500" ry="11" fill="#8c5cc9"/>`).join('')],
+  ['un geranio rojo', 'El rey del patio. Aguanta to.'], ['una gitanilla', 'Pa colgarla y que caiga con arte.'], ['un jazmín', 'Por la noche huele que alimenta.'],
+  ['un limonero', 'Pa el pescaíto y pa las penas.'], ['un girasol', 'Mira al sol. Como tú en la playa.'], ['una lavanda', 'Un ramito en el cajón y la ropa huele de lujo.'],
+  ['un clavel', 'Pal pelo, si te atreves.'], ['un rosal', 'Con espinas, como la vecina.'], ['una buganvilla', 'Se sube por donde le da la gana.'],
+  ['una hortensia', 'Mucha agua y mucha sombra.'], ['una petunia', 'Florece hasta que se cansa el verano.'], ['unas margaritas', 'Me quiere, me quiere mucho.'],
+  ['una chumbera', 'Los higos, con guantes.'], ['un aloe vera', 'Pa cuando te pasas de sol.'], ['un helecho', 'Lo del cuarto de baño de tu abuela.'],
+  ['una hierbabuena', 'Pal puchero y pal té.'], ['una cala', 'La elegancia hecha maceta.'], ['unos pensamientos', 'Todos buenos, ¿eh?'],
 ];
-const pot = n => {
-  const c = [['#2a5fc0', '#1c4694'], ['#cf6d40', '#a85029'], ['#12858f', '#0b626a']][n % 3];
-  return `<svg viewBox="0 0 80 100" aria-hidden="true"><path d="M27 66h40l-6 32H33z" fill="#1c2f5a" opacity=".16" transform="translate(7 4)"/>${PLANTS[n % PLANTS.length][1]}<path d="M18 60h44l-6 34q-1 4-5 4H29q-4 0-5-4z" fill="${c[0]}"/><path d="M48 60h14l-6 34q-1 4-5 4h-7z" fill="${c[1]}"/><path d="M15 57h50v9H15z" fill="${c[0]}"/><path d="M50 57h15v9H50z" fill="${c[1]}"/><path d="M23 69l3 20" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".45"/><path d="M18 66h44v3H18.600z" fill="#00000038"/><path d="M22 78h36" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" opacity=".8"/></svg>`;
-};
+const pot = n => { const k = n % PLANTS.length; return `<i class="planta" style="background-position:${k % 6 * 20}% ${Math.floor(k / 6) * 50}%"></i>`; };
 
 // Fichas clásicas de mahjong (34), motivos chinos (18) y caballitos de mar (6), dibujados para este juego.
 // En juego: bambúes y círculos (18), motivos chinos y caballitos. Se añaden detrás de los 36 dibujos del patio para no cambiar los números ya guardados.
@@ -1552,14 +1567,14 @@ function drawHome() {
   if (!S.game && S.park.level) { S.game = S.park.level; delete S.park.level; save(); }
   const shown = S.wins ? (S.wins - 1) % SLOTS + 1 : 0, first = S.wins - shown, patio = Math.floor(first / SLOTS) + 1;
   const hook = `<svg viewBox="0 0 80 100"><ellipse cx="44" cy="66" rx="22" ry="7" fill="none" stroke="#1c2f5a" stroke-opacity=".12" stroke-width="4"/><ellipse cx="40" cy="61" rx="22" ry="7" fill="none" stroke="#6d7a94" stroke-width="3.500"/><circle cx="40" cy="53" r="3.500" fill="#6d7a94"/></svg>`;
-  $('pots').innerHTML = Array.from({ length: SLOTS }, (_, i) => `<div${freshPot && i === shown - 1 ? ' class="new"' : ''}>${i < shown ? pot(first + i) : hook}</div>`).join('');
+  $('pots').innerHTML = Array.from({ length: SLOTS }, (_, i) => `<span${freshPot && i === shown - 1 ? ' class="new"' : ''}>${i < shown ? pot(first + i) : hook}</span>`).join('');
   freshPot = false;
   const h = new Date().getHours();
   $('home').className = h >= 21 || h < 7 ? 'noche' : h >= 19 ? 'tarde' : '';
   $('miau').hidden = true;
   $('debt').hidden = !S.debts.length;
   $('debt').textContent = S.debts.length === 1 ? 'Le debes una cosita a tu bebé' : `Le debes ${S.debts.length} cositas a tu bebé`;
-  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas` + (S.pts ? ` · ${num(S.pts)} de arte` : '');
+  $('count').textContent = !S.wins ? 'Gana tableros y llena el patio, miarma' : (patio > 1 ? `Patio ${patio}: ` : 'Tu patio: ') + `${shown} de ${SLOTS} macetas ›` + (S.pts ? ` · ${num(S.pts)} de arte` : '');
   const g = S.game;
   $('play').innerHTML = g ? `¡Sigue, miarma!<small>${title(g)}, quedan ${pairsLeft()} parejas</small>` : S.level > LEVELS ? 'Elegir nivel<small>¡Te has pasao los 500!</small>' : `¡Arsa, a jugar!<small>Nivel ${S.level} de ${LEVELS}</small>`;
   $('today').innerHTML = `Tablero de hoy<small>${[S.game, S.park.hoy].some(x => x && x.mode === 'hoy' && x.seed === dayKey()) ? 'Lo tienes a medias' : S.today === dayKey() ? 'Ya lo has ganao' : 'Uno nuevo ca día'}</small>`;
@@ -2030,6 +2045,12 @@ const acts = {
     $('valenota').textContent = '¡Canjeá! Enséñale esto a tu bebé y que cumpla.'; $('guardar').textContent = 'Hecho';
     Sound.play('ole', 1); buzz([20, 40, 30]); drawHome();
   },
+  patio: () => {
+    const shown = S.wins ? (S.wins - 1) % SLOTS + 1 : 0, no = Math.floor((S.wins - shown) / SLOTS) + 1;
+    $('patiotxt').textContent = !shown ? 'Aún está vacío. Ca tablero que ganas, una planta.' : shown === SLOTS ? '¡Lleno! Con la próxima empiezas un patio nuevo.' : `Llevas ${shown} de ${SLOTS}${no > 1 ? ` y ya has llenao ${no - 1 === 1 ? 'un patio' : no - 1 + ' patios'}` : ''}.`;
+    $('plantas').innerHTML = PLANTS.map((p, i) => i < shown ? `<div class="si">${pot(i)}<b>${cap(p[0].replace(/^(un|una|unos|unas) /, ''))}</b><span>${p[1]}</span></div>` : `<div>${pot(i)}<b>Por ganar</b></div>`).join('');
+    $('patio').showModal(); $('patio').scrollTop = 0;
+  },
   debts: () => { drawDebts(); $('deudas').showModal(); },
   pay: e => { S.debts.splice(+e.dataset.i, 1); save(); Sound.play('hint'); drawHome(); drawDebts(); },
   cat: () => { const m = $('miau'), old = m.textContent; do m.textContent = any(MEOWS); while (m.textContent === old); m.hidden = false; Sound.play('pick'); clearTimeout(purr); purr = setTimeout(() => { m.hidden = true; }, 3800); },
@@ -2172,7 +2193,7 @@ function rescue() {
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => setTimeout(rescue, 80)));
 // Si algo falla, se vuelve a la última jugada guardada en vez de quedarse parado
 let falls = 0, fault = '';
-const VERSION = '20d6bec4', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
+const VERSION = 'd3f269e2', note = () => fault || Sound.fault; // se ve en Ajustes, para poder contarlo
 function recover(why) {
   fault = String(why).slice(0, 90);
   if (++falls > 5) return;
